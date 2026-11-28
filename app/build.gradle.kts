@@ -284,3 +284,16 @@ if (providers.gradleProperty("composeReports").isPresent) {
         metricsDestination = layout.buildDirectory.dir("compose-reports")
     }
 }
+
+// my-folio mod (kept in one block at the end so upstream merges stay clean). The release build is "Folio Liquid": its own
+// app id, so it installs beside the official Folio instead of clashing with its signature, and a mod revision on the version
+// name, so the in-app updater sees each mod build as newer than the upstream version it is built on (and an upstream
+// release as newer again). Bump modRevision for each mod release on the same upstream version; reset it to 1 after a merge.
+val modRevision = 1
+android {
+    defaultConfig { versionName = "$folioVersion.$modRevision" }
+    buildTypes.getByName("release") {
+        applicationIdSuffix = ".liquid"
+        manifestPlaceholders["appLabel"] = "Folio Liquid"
+    }
+}

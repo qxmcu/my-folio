@@ -81,8 +81,8 @@ internal fun CcLookPicker(selected: CcLook, onSelect: (CcLook) -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             CcLook.entries.forEach { look ->
                 val on = look == selected
-                val tile = when (look) { CcLook.CLEAR -> Color.White.copy(alpha = .16f); CcLook.FROSTED -> FolioGlass.frostedTile; CcLook.SOLID -> FolioColors.MenuSurface }
-                val edge = if (look == CcLook.CLEAR) Color.White.copy(alpha = .5f) else Color.Transparent
+                val tile = when (look) { CcLook.CLEAR, CcLook.LIQUID -> Color.White.copy(alpha = .16f); CcLook.FROSTED -> FolioGlass.frostedTile; CcLook.SOLID -> FolioColors.MenuSurface }
+                val edge = if (look == CcLook.CLEAR || look == CcLook.LIQUID) Color.White.copy(alpha = .5f) else Color.Transparent
                 Column(Modifier.heightIn(min = FolioTouch.MIN.dp).selectable(on, role = androidx.compose.ui.semantics.Role.RadioButton) { onSelect(look) }
                     .semantics(mergeDescendants = true) {}.padding(FolioSpace.TINY.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpace.TINY.dp)) {
                     Box(Modifier.size(88.dp, 64.dp).clip(RoundedCornerShape(FolioRadius.CONTROL.dp))

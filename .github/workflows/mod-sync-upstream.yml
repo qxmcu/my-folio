@@ -1,0 +1,57 @@
+# my-folio mod: pulls the official Folio (McCal-Codes/folio) into this fork. Weekly, or by hand from the Actions tab.
+# A clean merge is pushed to a branch and a pull request is opened, so nothing lands without you looking at it.
+# A merge that conflicts opens the pull request anyway with the conflicts listed, to be fixed by hand.
+name: Sync upstream Folio
+
+on:
+  schedule:
+    - cron: '23 5 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    if: github.repository != 'McCal-Codes/folio'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Merge upstream main
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/McCal-Codes/folio.git
+          git fetch upstream main --tags
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already up to date with upstream."; echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          branch="sync/upstream-$(git rev-parse --short upstream/main)"
+          git checkout -b "$branch"
+          if git merge --no-edit upstream/main; then
+            echo "conflicts=" >> "$GITHUB_OUTPUT"
+          else
+            conflicts=$(git diff --name-only --diff-filter=U | tr '\n' ' ')
+            git add -A && git commit --no-edit -m "Merge upstream Folio (conflicts to resolve: $conflicts)"
+            echo "conflicts=$conflicts" >> "$GITHUB_OUTPUT"
+          fi
+          git push origin "$branch"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Open a pull request
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          body="Merges the latest official Folio into the mod."
+          if [ -n "${{ steps.merge.outputs.conflicts }}" ]; then
+            body="$body
+
+          These files conflicted and still hold conflict markers: ${{ steps.merge.outputs.conflicts }}"
+          fi
+          gh pr create --base "${{ github.event.repository.default_branch }}" --head "${{ steps.merge.outputs.branch }}" \
+            --title "Sync with upstream Folio" --body "$body"

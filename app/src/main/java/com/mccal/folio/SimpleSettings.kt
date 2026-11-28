@@ -380,7 +380,7 @@ private fun SimpleEditHome(appCount: Int, go: (SimpleScreen) -> Unit) {
 }
 
 /** Folio itself, the release or Folio Dev: Simple Home is already Folio, so it is never offered as an app on it. */
-internal fun isFolio(packageName: String, ownPackage: String) = packageName == ownPackage || packageName == "com.mccal.folio" || packageName == "com.mccal.folio.dev"
+internal fun isFolio(packageName: String, ownPackage: String) = packageName == ownPackage || packageName == "com.mccal.folio" || packageName == "com.mccal.folio.dev" || packageName == "com.mccal.folio.liquid"
 
 /** Add Apps: pick up to the room left, then Add to Home. Apps already on Home, hidden apps and Folio aren't listed. */
 @Composable

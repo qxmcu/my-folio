@@ -19,7 +19,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
  * shadow (all graphics-layer values read when drawing, so nothing recomposes per frame), and no scale at all under Reduce Motion, only a dim.
  */
 internal object PressFeedback {
-    const val DIP = .9f
+    const val DIP = .88f
+    /** Mod: going down under the finger is quick and only slightly soft; coming back is bouncier. */
+    val LIQUID_PRESS = .72f to 1100f
+    val LIQUID_RELEASE = .52f to 520f
     const val DIP_ALPHA = .9f
     const val LIFT = 1.06f
     const val LIFT_SHADOW_DP = 12f
@@ -50,7 +53,8 @@ internal object PressFeedback {
 
     /** The spring token: the new pass follows the finger on Quick; the old feel kept an app's bounce (.55) and a dock icon's plain settle. */
     fun springFor(kind: Kind, v2: Boolean): Pair<Float, Float> = when {
-        v2 -> FolioMotion.Quick
+        // Mod: liquid release. The icon comes back up with a little give (a soft overshoot), like pressed glass.
+        v2 -> LIQUID_RELEASE
         kind == Kind.APP -> .55f to 1500f
         else -> FolioMotion.Snap
     }
@@ -64,7 +68,7 @@ internal val LocalOpenMenuId = compositionLocalOf<String?> { null }
 internal fun Modifier.pressFeedback(pressed: Boolean, lifted: Boolean = false, cornerDp: Float = 0f, dimOnly: Boolean = false, kind: PressFeedback.Kind = PressFeedback.Kind.APP): Modifier {
     val reduce = LocalReduceMotion.current
     val v2 = FolioMotion.v2
-    val spec = FolioMotion.spring<Float>(PressFeedback.springFor(kind, v2))
+    val spec = FolioMotion.spring<Float>(if (v2 && (pressed || lifted)) PressFeedback.LIQUID_PRESS else PressFeedback.springFor(kind, v2))
     val scale = animateFloatAsState(PressFeedback.scale(pressed, lifted, reduce || dimOnly, kind, v2), spec, label = "icon press scale")
     val alpha = animateFloatAsState(PressFeedback.alpha(pressed, lifted, kind, v2), spec, label = "icon press alpha")
     val shadow = animateFloatAsState(PressFeedback.shadowDp(lifted, reduce || dimOnly, v2), spec, label = "icon lift shadow")

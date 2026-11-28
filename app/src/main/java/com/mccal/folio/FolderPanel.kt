@@ -473,7 +473,7 @@ private fun FolderChild(
         androidx.compose.foundation.layout.BoxWithConstraints {
             val badgePlacement = FolderBadge.placement(maxWidth.value)
             Column(Modifier.fillMaxWidth().dropRegion(drag, DropTarget.Library(app.id), app.id, page,
-                folderId = folderId, scope = folderId).clickable { onLaunch(app, null) }
+                folderId = folderId, scope = folderId).liquidTouch(.92f, 0f).clickable { onLaunch(app, null) }
                 .padding(horizontal = FolioSpace.SNUG.dp, vertical = FolioSpace.COMPACT.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 // The badge goes where FolderBadge.CORNER says, kept clear of the "..." button below (#362).
                 AppIcon(app, null, Modifier.size(FolderBadge.ICON.dp), shape = RoundedCornerShape(FolioRadius.CARD.dp),

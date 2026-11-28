@@ -1,0 +1,52 @@
+# my-folio mod: builds the signed "Folio Liquid" APK and publishes it as a GitHub release with SHA256SUMS.txt, which is
+# also what Folio's in-app Software Update reads. Run it by hand from the Actions tab after merging an upstream sync.
+#
+# Needs four repository secrets (Settings > Secrets and variables > Actions):
+#   FOLIO_KEYSTORE_BASE64   the release keystore, base64 encoded (base64 -w0 folio-liquid-release.jks)
+#   FOLIO_KEYSTORE_PASSWORD the keystore password
+#   FOLIO_KEY_ALIAS         folio-liquid
+#   FOLIO_KEY_PASSWORD      the key password (the same as the keystore's)
+# Always sign with the same keystore, or phones with the mod installed cannot update to the new build.
+name: Release Folio Liquid
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.repository != 'McCal-Codes/folio'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+      - name: Build the signed APK
+        env:
+          FOLIO_KEYSTORE_BASE64: ${{ secrets.FOLIO_KEYSTORE_BASE64 }}
+          FOLIO_RELEASE_STORE_PASSWORD: ${{ secrets.FOLIO_KEYSTORE_PASSWORD }}
+          FOLIO_RELEASE_KEY_ALIAS: ${{ secrets.FOLIO_KEY_ALIAS }}
+          FOLIO_RELEASE_KEY_PASSWORD: ${{ secrets.FOLIO_KEY_PASSWORD }}
+        run: |
+          export FOLIO_RELEASE_STORE_FILE="$RUNNER_TEMP/release.jks"
+          echo "$FOLIO_KEYSTORE_BASE64" | base64 -d > "$FOLIO_RELEASE_STORE_FILE"
+          ./gradlew :app:assembleRelease
+          rm -f "$FOLIO_RELEASE_STORE_FILE"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(sed -n 's/^val folioVersion = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          rev=$(sed -n 's/^val modRevision = \([0-9]*\)$/\1/p' app/build.gradle.kts)
+          version="$base.$rev"
+          mkdir dist && cp app/build/outputs/apk/release/app-release.apk "dist/FolioLiquid-$version.apk"
+          (cd dist && sha256sum "FolioLiquid-$version.apk" > SHA256SUMS.txt)
+          gh release create "v$version" dist/* --target "$GITHUB_SHA" --title "Folio Liquid $version" \
+            --notes "Folio Liquid $version, built on official Folio $base. SHA-256: $(cut -d' ' -f1 dist/SHA256SUMS.txt)"

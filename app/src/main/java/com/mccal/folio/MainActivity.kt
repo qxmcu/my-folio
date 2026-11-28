@@ -397,6 +397,7 @@ class MainActivity : ComponentActivity() {
                     reduceMotion = reduceMotion) {
                 // The launcher blurs behind every overlay with the same spring the overlay uses.
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()
+                    .modLaunchMotion() // mod: app open and close motion
                     .graphicsLayer {
                     val p = overlayProgress
                     // Fixed radius while any overlay is showing: a constant blur is cached by the RenderThread,
@@ -541,6 +542,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         recordingWatch.stop(windowManager)
+        ModLaunch.onHidden() // mod
         stoppedSinceHome = true
         Diagnostics.panelClosed(topPanel.value, PanelClose.HOME_STOPPED)
         closeOverlays() // never come back to a blurred Home
@@ -565,6 +567,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onResume() {
         super.onResume()
+        ModLaunch.onShown() // mod: Home settles back from the app
         stoppedSinceHome = false
         SoftwareUpdate.afterUpdate(this)
         SoftwareUpdate.startCheckIfDue(this)
@@ -826,6 +829,7 @@ class MainActivity : ComponentActivity() {
             val shortcut = app.shortcutId
             if (shortcut != null) launcherApps.startShortcut(app.packageName, shortcut, screenBounds(bounds), launchOptions(bounds), user)
             else launcherApps.startMainActivity(app.component, user, screenBounds(bounds), launchOptions(bounds))
+            ModLaunch.onLaunch(bounds, window.decorView.width, window.decorView.height) // mod: Home zooms toward the app
         } catch (_: Exception) { IslandEvents.notice(this, getString(R.string.app_is_unavailable, app.label), app.icon); model.refresh() }
     }
 

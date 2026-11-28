@@ -217,7 +217,7 @@ internal fun AppLibrary(
                                 onLaunchFrom(app, launchBounds)
                             }
                         }
-                        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).then(dragModifier).clip(RoundedCornerShape(FolioRadius.CARD.dp)).testTag("library-app-${app.id}")
+                        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).then(dragModifier).then(if (drag == null) Modifier.liquidTouch(.97f, 0f) else Modifier).clip(RoundedCornerShape(FolioRadius.CARD.dp)).testTag("library-app-${app.id}")
                             .then(if (drag == null) Modifier.combinedClickable(onClick = click, onLongClick = { onActions(app) })
                                 else Modifier.clickable(onClick = click).semantics { onLongClick(appOptionsLabel) { onActions(app); true } })
                             .padding(vertical = FolioSpace.SNUG.dp), verticalAlignment = Alignment.CenterVertically) {

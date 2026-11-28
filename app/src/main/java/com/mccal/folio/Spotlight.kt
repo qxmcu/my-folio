@@ -460,12 +460,12 @@ private fun SuggestionStrip(apps: List<AppEntry>, onLaunch: (AppEntry) -> Unit) 
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("spotlight-suggestion-strip")) {
         val fit = (maxWidth / (FolioTouch.MIN.dp + FolioSpace.SMALL.dp)).toInt().coerceAtLeast(1)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            apps.take(fit).forEach { app ->
-                Box(Modifier.size(FolioTouch.MIN.dp).clip(RoundedCornerShape(FolioRadius.CARD.dp)).clickable(onClickLabel = app.label) { onLaunch(app) },
+            apps.take(fit).forEach { app -> androidx.compose.runtime.key(app.id) {
+                Box(Modifier.size(FolioTouch.MIN.dp).liquidTouch(.88f, 0f).clip(RoundedCornerShape(FolioRadius.CARD.dp)).clickable(onClickLabel = app.label) { onLaunch(app) },
                     contentAlignment = Alignment.Center) {
                     AppIcon(app, app.label, Modifier.size(40.dp).clip(RoundedCornerShape(FolioRadius.CONTROL.dp)))
                 }
-            }
+            } }
         }
     }
 }
@@ -480,10 +480,10 @@ private fun AppGrid(apps: List<AppEntry>, onLaunch: (AppEntry) -> Unit, fullRows
         Column(verticalArrangement = Arrangement.spacedBy(FolioSpace.SMALL.dp)) {
             shown.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth()) {
-                    row.forEach { app ->
+                    row.forEach { app -> androidx.compose.runtime.key(app.id) {
                         val view = androidx.compose.ui.platform.LocalView.current
                         val ctx = LocalContext.current
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(FolioRadius.CARD.dp))
+                        Column(Modifier.weight(1f).liquidTouch(.9f, 0f).clip(RoundedCornerShape(FolioRadius.CARD.dp))
                             .combinedClickable(onClick = { onLaunch(app) }, onLongClick = {
                                 // Long-press to drag into split screen beside the app that's open.
                                 startSplitDrag(view, ctx, app.component, app.user, app.label, app.icon)
@@ -493,7 +493,7 @@ private fun AppGrid(apps: List<AppEntry>, onLaunch: (AppEntry) -> Unit, fullRows
                             Text(app.label, color = Color.White, fontSize = FolioType.CAPTION.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(top = FolioSpace.TINY.dp, start = FolioSpace.HAIR.dp, end = FolioSpace.HAIR.dp))
                         }
-                    }
+                    } }
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }

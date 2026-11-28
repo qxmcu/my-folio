@@ -25,7 +25,7 @@ import java.security.MessageDigest
  * updates are set to Manual, and when you check. Folio Dev builds update from new builds instead, so this is off for them.
  */
 internal object SoftwareUpdate {
-    private const val LATEST = "https://api.github.com/repos/McCal-Codes/folio/releases/latest"
+    private const val LATEST = "https://api.github.com/repos/qxmcu/my-folio/releases/latest" // mod: the fork's own builds
 
     /*
      * Where betas come from: McCal-Codes/folio-beta, a repository of releases and no code, kept private (McCal's
@@ -38,7 +38,7 @@ internal object SoftwareUpdate {
      */
 
     // GitHub's "latest" skips pre-releases, so the beta channel reads the recent list and takes the newest.
-    private const val RECENT = "https://api.github.com/repos/McCal-Codes/folio/releases?per_page=15"
+    private const val RECENT = "https://api.github.com/repos/qxmcu/my-folio/releases?per_page=15" // mod
     /**
      * Supporters' betas live in a private repository, which GitHub won't show to an app with no credentials. This
      * worker is asked instead: it checks the supporter code's signature — the same check Folio makes offline — and
@@ -144,7 +144,7 @@ internal object SoftwareUpdate {
         scope.launch { try { block() } finally { busy.set(false) } }
     }
 
-    fun supported(context: Context) = context.packageName == FOLIO_CLASSES
+    fun supported(context: Context) = context.packageName == FOLIO_CLASSES || context.packageName == "$FOLIO_CLASSES.liquid" // mod
 
     /**
      * The chosen mode. Earlier versions stored separate switches; a choice made there carries over. Where there was

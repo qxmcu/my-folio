@@ -149,7 +149,7 @@ internal fun TopPanels(panel: ShadePanel?, progress: () -> Float, status: Device
     // Clear glass is as light as the backdrop allows: how bright the backdrop picture is sets the dim and the tiles (the tone eases between values).
     val backdrop = LocalShadeBackdropImage.current
     val targetTone = androidx.compose.runtime.remember(backdrop, ccLook) {
-        if (ccLook == CcLook.CLEAR && backdrop != null) {
+        if ((ccLook == CcLook.CLEAR || ccLook == CcLook.LIQUID) && backdrop != null) {
             ccClearTone(ccBrightness(IntArray(backdrop.width * backdrop.height).also { backdrop.readPixels(it) }), dimScale = dim)
         } else CC_DEFAULT_TONE
     }
@@ -686,7 +686,9 @@ enum class PanelSize(@androidx.annotation.StringRes val label: Int, val cell: Dp
  * (3.5:1 for white text on the Lab's backdrop, so best on a dark wallpaper), Frosted gives them dark smoky tiles with no plate behind (about 9:1), Solid is the
  * opaque look it had before (10.6:1).
  */
-enum class CcLook(@androidx.annotation.StringRes val label: Int) { CLEAR(R.string.cc_look_clear), FROSTED(R.string.cc_look_frosted), SOLID(R.string.cc_look_solid) }
+enum class CcLook(@androidx.annotation.StringRes val label: Int) { CLEAR(R.string.cc_look_clear), FROSTED(R.string.cc_look_frosted), SOLID(R.string.cc_look_solid),
+    /** Mod: glossy iOS-style liquid glass, with bright tiles for controls that are on. */
+    LIQUID(R.string.cc_look_liquid) }
 
 internal val LocalCcLook = androidx.compose.runtime.compositionLocalOf { CcLook.CLEAR }
 
@@ -724,7 +726,7 @@ internal fun ccPageSpecs(controlsPages: Int, extra: List<CcPage>): List<CcPageSp
 
 private val CcLook.tile: Color
     @Composable get() = when (this) {
-        CcLook.CLEAR -> {
+        CcLook.CLEAR, CcLook.LIQUID -> {
             // The tile's black and white fills as one color: black first, then white over it (see CcGlassTone).
             val t = LocalCcTone.current
             val alpha = 1f - (1f - t.tileBlack) * (1f - t.tileWhite)
@@ -740,6 +742,8 @@ private val CcLook.edge: androidx.compose.foundation.BorderStroke get() = when (
     CcLook.CLEAR -> androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.White.copy(alpha = .42f), Color.White.copy(alpha = .12f))))
     CcLook.FROSTED -> androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .14f))
     CcLook.SOLID -> FolioGlass.edge
+    // Mod: the gloss draws Liquid's rim, so its border is only a whisper under it.
+    CcLook.LIQUID -> androidx.compose.foundation.BorderStroke(.5.dp, Color.White.copy(alpha = .1f))
 }
 
 /** The width of "00:00" in bold, in em, with air (measured about 2.72 at 112 sp): the time is sized by the room it has. */
@@ -1996,7 +2000,7 @@ private fun Modifier.mediaSeekable(media: IslandActivity.Media, duration: Long, 
 private fun Module(modifier: Modifier, color: Color? = null, content: @Composable BoxScope.() -> Unit) {
     val look = LocalCcLook.current
     Box(modifier.clip(RoundedCornerShape(26.dp)).background(color ?: look.tile)
-        .border(look.edge, RoundedCornerShape(26.dp)), content = content)
+        .border(look.edge, RoundedCornerShape(26.dp)).ccGloss(look, RoundedCornerShape(26.dp)), content = content)
 }
 
 /**
@@ -2006,12 +2010,14 @@ private fun Module(modifier: Modifier, color: Color? = null, content: @Composabl
 @Composable
 private fun Modifier.ccPress(pressed: Boolean): Modifier {
     val reduce = LocalReduceMotion.current
-    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed && !reduce) CC_PRESS_SCALE else 1f, FolioMotion.spring(FolioMotion.Quick), label = "tile press")
+    // Mod: liquid press. Quick and soft going down, a springy give coming back up.
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed && !reduce) CC_PRESS_SCALE else 1f,
+        FolioMotion.spring(if (pressed) PressFeedback.LIQUID_PRESS else PressFeedback.LIQUID_RELEASE), label = "tile press")
     val alpha by androidx.compose.animation.core.animateFloatAsState(if (pressed) .88f else 1f, FolioMotion.spring(FolioMotion.Quick), label = "tile press alpha")
     return graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
 }
 
-private const val CC_PRESS_SCALE = .94f
+private const val CC_PRESS_SCALE = .92f
 
 /**
  * The page a swipe along the page strip lands on: a drag of [travel] pixels (down is positive) that is at least [threshold] moves one page, down to
@@ -2038,11 +2044,13 @@ internal fun RoundToggle(icon: ImageVector, label: String, on: Boolean, accent: 
     val stateText = stringResource(if (on) R.string.state_on else R.string.state_off)
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    Box(Modifier.size(size).ccPress(pressed).clip(CircleShape).background(if (on) accent else LocalCcLook.current.toggleOff)
+    val look = LocalCcLook.current
+    Box(Modifier.size(size).ccPress(pressed).clip(CircleShape).background(if (on) ccOnFill(look, accent) else look.toggleOff)
+        .ccGloss(look, CircleShape, on)
         .clickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current) { haptic.toggle(!on); onClick() }
         .semantics { contentDescription = label; stateDescription = stateText; role = androidx.compose.ui.semantics.Role.Switch },
         contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * .46f))
+        Icon(icon, null, tint = if (on) ccOnInk(look, accent, Color.White) else Color.White, modifier = Modifier.size(size * .46f))
     }
 }
 
@@ -2053,10 +2061,12 @@ private fun SquareToggle(icon: ImageVector, label: String, on: Boolean, accent: 
     val state = caption?.takeIf { it.isNotEmpty() } ?: stringResource(if (on) R.string.state_on else R.string.state_off)
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    Box(Modifier.size(size).ccPress(pressed).clip(RoundedCornerShape(size * .3f)).background(if (on) accent else LocalCcLook.current.tile)
+    val look = LocalCcLook.current
+    Box(Modifier.size(size).ccPress(pressed).clip(RoundedCornerShape(size * .3f)).background(if (on) ccOnFill(look, accent) else look.tile)
+        .ccGloss(look, RoundedCornerShape(size * .3f), on)
         .clickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, role = androidx.compose.ui.semantics.Role.Button) { haptic.toggle(!on); onClick() }
         .semantics { contentDescription = label; stateDescription = state }, contentAlignment = Alignment.Center) {
-        val ink = if (on && accent == Color.White) Color.Black else Color.White
+        val ink = if (on) ccOnInk(look, accent, if (accent == Color.White) Color.Black else Color.White) else Color.White
         if (caption.isNullOrEmpty()) Icon(icon, null, tint = ink, modifier = Modifier.size(size * .4f))
         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, null, tint = ink, modifier = Modifier.size(size * .34f))
@@ -2080,7 +2090,7 @@ private fun MediaVolumeBar(value: Float, width: Dp, cell: Dp, ticks: Boolean, en
         else -> Icons.AutoMirrored.Rounded.VolumeUp
     }
     val height = maxOf(cell * .5f, FolioTouch.MIN.dp)
-    Box(Modifier.size(width, height).clip(RoundedCornerShape(height / 2)).background(LocalCcLook.current.tile)
+    Box(Modifier.size(width, height).clip(RoundedCornerShape(height / 2)).background(LocalCcLook.current.tile).ccGloss(LocalCcLook.current, RoundedCornerShape(height / 2))
         .then(if (!enabled) Modifier else Modifier
             .pointerInput(Unit) { detectTapGestures { at -> onValue((at.x / size.width).coerceIn(0f, 1f)) } }
             .pointerInput(Unit) {
@@ -2116,7 +2126,7 @@ private fun TallSlider(icon: ImageVector, label: String, value: Float, width: Dp
     var dragging by remember { mutableStateOf(false) }
     val readout by androidx.compose.animation.core.animateFloatAsState(if (dragging) 1f else 0f, FolioMotion.spring(FolioMotion.Quick), label = "slider readout")
     val holdLabel = stringResource(R.string.cc_show_options)
-    Box(Modifier.size(width, height).clip(RoundedCornerShape(width * .36f)).background(LocalCcLook.current.tile)
+    Box(Modifier.size(width, height).clip(RoundedCornerShape(width * .36f)).background(LocalCcLook.current.tile).ccGloss(LocalCcLook.current, RoundedCornerShape(width * .36f))
         // A press and hold that does not move opens the control's card; a drag that starts first cancels it.
         .then(if (onLongPress == null) Modifier else Modifier.pointerInput(Unit) {
             detectTapGestures(onLongPress = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onLongPress() })

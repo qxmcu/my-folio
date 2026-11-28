@@ -99,7 +99,7 @@ internal fun CategoryCard(title: String, apps: List<AppEntry>, modifier: Modifie
                     for (col in 0 until 2) {
                         val index = row * 2 + col
                         when {
-                            index < big.size -> AppIcon(big[index], spokenName(big[index]), Modifier.size(cell)
+                            index < big.size -> AppIcon(big[index], spokenName(big[index]), Modifier.size(cell).liquidTouch(.88f, 0f)
                                 .clickable { onLaunch(big[index]) }, shape = RoundedCornerShape(cell * .24f))
                             index == 3 && rest.isNotEmpty() -> Box(Modifier.size(cell).clip(RoundedCornerShape(cell * .24f))
                                 .clickable(onClick = onOpen).semantics { contentDescription = showAllText }) {
@@ -164,7 +164,7 @@ internal fun CategoryFolder(title: String, apps: List<AppEntry>, onDismiss: () -
                         verticalArrangement = Arrangement.spacedBy(FolioSpace.COMFY.dp)) {
                         items(apps.size, key = { apps[it].id }) { index ->
                             val app = apps[index]
-                            Column(Modifier.clip(RoundedCornerShape(FolioRadius.CARD.dp))
+                            Column(Modifier.liquidTouch(.9f, 0f).clip(RoundedCornerShape(FolioRadius.CARD.dp))
                                 .combinedClickable(onLongClick = { onActions(app) }) { onLaunch(app) }.padding(vertical = FolioSpace.TINY.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
                                 AppIcon(app, null, Modifier.size(54.dp), shape = RoundedCornerShape(13.dp))

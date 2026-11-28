@@ -997,6 +997,9 @@ fun LauncherScreen(
             val panelWidth = maxWidth - geometry.homeWidth.dp
             // A phone-sized screen keeps the status Side Bar beside Home even with the dock at the bottom.
             val pagerWidth = if (geometry.horizontalDock && !geometry.dockBesideRail) maxWidth else maxWidth - preset.dockWidth.dp - 28.dp
+            // Mod: how far the single-page pager reaches on under the rail (see pagerModifier).
+            val railBleed = if (geometry.expanded) 0.dp else (maxWidth - pagerWidth).coerceAtLeast(0.dp)
+            val railBleedPx = with(density) { railBleed.toPx() }
             // DUO_PANE_GAP: flat, the left page sits closer to the right one so the two halves read as one Home; partly folded
             // (a vertical book hinge that is active), it springs back to the middle of the left half to clear the crease.
             val duoPaneGap = state.unfoldedSeamlessGap
@@ -1076,8 +1079,11 @@ fun LauncherScreen(
                 // edge keeps today's stop.
                 leadingStretch = !(firstHome == 0 && discoverMode),
             )) {
+            // Mod: pages slide on under the glass rail instead of being cut off in a hard line beside it. The single-page
+            // pager reaches the window edge, and the extra width is padding plus page spacing, so a page keeps its size and
+            // nothing of the next page shows at rest.
             val pagerModifier = Modifier.align(if (state.leftHanded) Alignment.TopEnd else Alignment.TopStart)
-                .fillMaxHeight().width(pagerWidth)
+                .fillMaxHeight().width(pagerWidth + railBleed)
                 .drawWithContent {
                     // The recorded Home layer only feeds Google Discover's frame; Today View and None draw directly.
                     if (!hostedDiscover) drawContent()
@@ -1091,7 +1097,9 @@ fun LauncherScreen(
                     !showFirstRun && overlays.menu == null, onDiscover)
                 .onGloballyPositioned {
                     if (firstHome > 0 && !todayMode) {
-                        val bounds = it.boundsInWindow()
+                        val bounds = it.boundsInWindow().let { b ->
+                            if (state.leftHanded) b.copy(left = b.left + railBleedPx) else b.copy(right = b.right - railBleedPx)
+                        }
                         LiveDiscover.pagerOrigin = bounds.topLeft
                         val padding = 32 * density.density
                         LiveDiscover.prepare(launcherActivity,
@@ -1134,6 +1142,8 @@ fun LauncherScreen(
                 }
             } else {
                 HorizontalPager(nativePager, pagerModifier,
+                    contentPadding = if (state.leftHanded) PaddingValues(start = railBleed) else PaddingValues(end = railBleed),
+                    pageSpacing = railBleed,
                     // Keep adjacent Home panes attached so ordinary back-and-forth paging does
                     // not synchronously inflate provider RemoteViews inside the gesture frame.
                     // Discover is two physical positions before Home 2. Retain both Home
@@ -1169,7 +1179,7 @@ fun LauncherScreen(
                         // grid beside the rail, so a cube pivoting on the Row would hinge on the window edge, out in
                         // the empty margin, instead of on the seam the pane shares with its neighbour.
                         Row(Modifier.fillMaxSize().testTag("home-surface"), horizontalArrangement = Arrangement.Center) {
-                            Box(Modifier.pageEffect(pageEffect, nativePager, physicalPage)) {
+                            Box(Modifier.pageEffect(pageEffect, nativePager, physicalPage).swipeGive(nativePager, physicalPage, LocalReduceMotion.current)) {
                                 HomePagePane(page, state, previewLayout.slots, previewLayout.leadingSlots, previewLayout.widgetPlacements, appsById, geometry, contentHeight,
                                     bottomSpace, widgets, drag, target, insertionTarget, showLargeWidget = false,
                                     onLaunch = onLaunchFrom, onActions = { overlays.menu = it.id },

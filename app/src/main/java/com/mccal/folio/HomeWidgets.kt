@@ -265,7 +265,9 @@ internal fun MovableWidget(id: Int, slot: Int, controller: WidgetController, dra
             val toScreen = it.positionOnScreen() - it.positionInWindow()
             WidgetBounds.update(slot, it.boundsInWindow().translate(toScreen).toAndroidBounds())
         }
-        .graphicsLayer { scaleX = targetScale; scaleY = targetScale }) {
+        .graphicsLayer { scaleX = targetScale; scaleY = targetScale }
+        // Mod: the widget gives a little under the finger and leans with a swipe, without taking the touch from it.
+        .then(if (edit.active || drag.active) Modifier else Modifier.liquidTouch())) {
         val chrome = Modifier.fillMaxSize().then(if (id < 0) Modifier.jiggle("widget-$slot", .35f) else Modifier)
             .alpha(if (drag.source?.target == cell) .3f else 1f)
             .then(if (isTarget) Modifier.background(Color.White.copy(alpha = .12f), RoundedCornerShape(FolioRadius.PANEL.dp)) else Modifier)

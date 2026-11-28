@@ -199,6 +199,14 @@ private fun filterFor(look: IconLook): androidx.compose.ui.graphics.ColorFilter?
 internal fun AppIcon(app: AppEntry, contentDescription: String?, modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape? = null, badge: Boolean = shape != null,
     badgePlacement: BadgePlacement = BadgePlacement.DEFAULT) {
+    // Mod: every remembered/produced value below belongs to one app. Keying on the app's identity means a slot that is reused
+    // for a different app (a reordered list) starts fresh instead of showing the previous app's icon, glyph or badge colour.
+    androidx.compose.runtime.key((app.iconFrom ?: app).id) { AppIconFor(app, contentDescription, modifier, shape, badge, badgePlacement) }
+}
+
+@Composable
+private fun AppIconFor(app: AppEntry, contentDescription: String?, modifier: Modifier,
+    shape: androidx.compose.ui.graphics.Shape?, badge: Boolean, badgePlacement: BadgePlacement) {
     val context = LocalContext.current
     val launcherLook = LocalIconLook.current
     // While Screenshot Mode swaps this app, every lookup below is the stand-in's, so none of the real app's picture,
@@ -249,7 +257,7 @@ internal fun AppIcon(app: AppEntry, contentDescription: String?, modifier: Modif
             picture != null -> { val shown = remember(picture) { picture!!.asImageBitmap() }; Image(shown, null, if (clipShape != null) fill else Modifier.fillMaxSize().clip(RoundedCornerShape(22))) }
             liveKind == LiveIcons.Kind.CALENDAR -> BoxWithConstraints(Modifier.fillMaxSize()) { CalendarIcon(Modifier.fillMaxSize().padding(maxWidth * .035f).then(if (clipShape != null) Modifier.clip(clipShape) else Modifier), palette) }
             liveKind == LiveIcons.Kind.CLOCK -> BoxWithConstraints(Modifier.fillMaxSize()) { ClockIcon(Modifier.fillMaxSize().padding(maxWidth * .035f).then(if (clipShape != null) Modifier.clip(clipShape) else Modifier), palette) }
-            look.style == IconStyle.CLEAR -> ClearIcon(src, packIcon, fill)
+            look.style == IconStyle.CLEAR -> ClearIcon(src, packIcon, fill, clipShape ?: RoundedCornerShape(22))
             else -> {
                 val source = packIcon ?: src.icon
                 val bitmap = remember(source) { source.asImageBitmap() }
@@ -286,19 +294,26 @@ internal fun AppIcon(app: AppEntry, contentDescription: String?, modifier: Modif
  * layer apps provide for Android 13's themed icons; apps (and icon packs) without one get a light, colorless icon.
  */
 @Composable
-private fun ClearIcon(app: AppEntry, packIcon: android.graphics.Bitmap?, modifier: Modifier) {
+private fun ClearIcon(app: AppEntry, packIcon: android.graphics.Bitmap?, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(22)) {
     val context = LocalContext.current
-    val glyph by produceState(if (packIcon == null) ClearGlyphs.cached(app.id) else null, app.id, packIcon) {
-        if (packIcon == null && value == null)
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ClearGlyphs.load(context, app) }
+    // Mod: every app gets a real glyph. The app's monochrome layer when it has one, else one drawn out of its coloured
+    // icon (or the icon pack's) by ModGlyphs; the washed-out copy of the icon is only the last resort.
+    // The state is reset on every key change: produceState keeps its value across keys, which is what let a reused slot
+    // (search suggestions reordering) show the previous app's glyph.
+    val key = if (packIcon == null) app.id else "pack:" + app.id
+    fun cachedGlyph() = (if (packIcon == null) ClearGlyphs.cached(app.id) else null) ?: ModGlyphs.cached(key)
+    val loaded by produceState(cachedGlyph()?.let { true to it } ?: (false to null), key, packIcon) {
+        value = cachedGlyph()?.let { true to it } ?: (false to null)
+        if (value.second == null) value = true to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            (if (packIcon == null) ClearGlyphs.load(context, app) else null) ?: ModGlyphs.of(key, packIcon ?: app.icon)
+        }
     }
     val onLight = LocalWallpaperTone.current.prefersDarkText
-    Box(modifier.background(if (onLight) ClearTileOnLight else ClearTile)
-        .border(1.dp, (if (onLight) Color.Black else Color.White).copy(alpha = .3f), RoundedCornerShape(22)), contentAlignment = Alignment.Center) {
-        val symbol = glyph
+    Box(modifier.liquidGlassTile(shape, onLight), contentAlignment = Alignment.Center) {
+        val symbol = loaded.second
         if (symbol != null) Image(remember(symbol) { symbol.asImageBitmap() }, null, Modifier.fillMaxSize(),
             colorFilter = if (onLight) androidx.compose.ui.graphics.ColorFilter.tint(ClearInkOnLight) else null)
-        else {
+        else if (loaded.first) {
             val source = packIcon ?: app.icon
             val bitmap = remember(source) { source.asImageBitmap() }
             Image(bitmap, null, Modifier.fillMaxSize(.78f), colorFilter = remember(onLight) { if (onLight) clearOnLightFilter else filterFor(IconLook(style = IconStyle.CLEAR)) })
