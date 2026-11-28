@@ -1,0 +1,18 @@
+name: Publish Folio Liquid release
+on:
+  push:
+    branches: ['claude/folio-launcher-ui-polish-9azv1g']
+    paths: ['.mod-release/**']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd .mod-release && sha256sum -c SHA256SUMS.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.7.0-beta.6.2 .mod-release/FolioLiquid-0.7.0-beta.6.2.apk .mod-release/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target 0bd68dc229197b72c25721cc6b663ad62373fc4c --title "Folio Liquid 0.7.0-beta.6.2" --notes-file .mod-release/notes.md --latest
