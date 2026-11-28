@@ -302,6 +302,6 @@ internal fun ccOnFill(look: CcLook, accent: Color): Color = if (look == CcLook.L
 internal fun ccOnInk(look: CcLook, accent: Color, otherwise: Color): Color = when {
     look != CcLook.LIQUID -> otherwise
     // A white or very light accent would vanish on the white tile: use near-black then.
-    accent.red + accent.green + accent.blue > 2.4f -> Color(0xFF1C1C1E)
+    accent.red + accent.green + accent.blue > 2.4f -> Color.Black.copy(alpha = .86f)
     else -> accent
 }

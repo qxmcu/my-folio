@@ -1179,7 +1179,7 @@ fun LauncherScreen(
                         // grid beside the rail, so a cube pivoting on the Row would hinge on the window edge, out in
                         // the empty margin, instead of on the seam the pane shares with its neighbour.
                         Row(Modifier.fillMaxSize().testTag("home-surface"), horizontalArrangement = Arrangement.Center) {
-                            Box(Modifier.pageEffect(pageEffect, nativePager, physicalPage).swipeGive(nativePager, physicalPage, LocalReduceMotion.current)) {
+                            Box(Modifier.pageEffect(pageEffect, nativePager, physicalPage)) { Box(Modifier.swipeGive(nativePager, physicalPage, LocalReduceMotion.current)) {
                                 HomePagePane(page, state, previewLayout.slots, previewLayout.leadingSlots, previewLayout.widgetPlacements, appsById, geometry, contentHeight,
                                     bottomSpace, widgets, drag, target, insertionTarget, showLargeWidget = false,
                                     onLaunch = onLaunchFrom, onActions = { overlays.menu = it.id },
@@ -1188,7 +1188,7 @@ fun LauncherScreen(
                                     onEmptyWidget = onEmptyLongPress,
                                     onMove = { id, offset -> if (focusLock != null) lockNotice++ else model.move(id, offset) },
                                     onProblem = onProblem)
-                            }
+                            } }
                             // The pane starts with a 16 dp margin before its grid. With nothing beside the page (dock at the
                             // bottom, no Side Bar) the Row centers the page in the window, so the same margin after it keeps
                             // the grid itself centered instead of 8 dp to the right.
