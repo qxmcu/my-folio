@@ -113,6 +113,9 @@ class MainActivity : ComponentActivity() {
         if (usesSystemWallpaper(this)) setTheme(R.style.Theme_Duo_Wallpaper)
         intent.dropUnreadableExtras() // an extra from another app that Folio cannot unpack must not crash Home
         super.onCreate(savedInstanceState)
+        // Mod: no task screenshot of Home. The phone's window switcher drew it with black where Home is transparent
+        // (around the wallpaper), as a dark-edged card when Home is dragged into it.
+        if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         FolioMotion.initialize(this)
         setupExperience = SetupExperience(this)
         Installs.start(this); NewApps.load(this)
