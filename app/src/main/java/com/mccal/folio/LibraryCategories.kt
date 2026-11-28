@@ -1,5 +1,11 @@
 package com.mccal.folio
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.combinedClickable
 import android.content.pm.ApplicationInfo
@@ -88,8 +94,13 @@ private fun spokenName(app: AppEntry): String = if (app.kind == ProfileKind.CLON
 internal fun CategoryCard(title: String, apps: List<AppEntry>, modifier: Modifier, labelColor: Color = Color.White, onLaunch: (AppEntry) -> Unit, onOpen: () -> Unit) {
     val showAllText = stringResource(R.string.show_all_apps_in, apps.size, title)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(FolioRadius.PANEL.dp)).background(FolioGlass.card)
-            .border(FolioGlass.edge, RoundedCornerShape(FolioRadius.PANEL.dp)).padding(FolioSpace.MEDIUM.dp)) {
+        // Mod: the whole tile opens the category (a tap on one of its icons used to launch that app instead), and it
+        // gives under the finger like every other glass surface.
+        val tileBounds = androidx.compose.runtime.remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
+        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)
+            .then(Modifier.onGloballyPositioned { tileBounds[0] = it.boundsInWindow() }).liquidTouch(.95f, 0f).clip(RoundedCornerShape(FolioRadius.PANEL.dp)).background(FolioGlass.card)
+            .border(FolioGlass.edge, RoundedCornerShape(FolioRadius.PANEL.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = showAllText) { ModFolderOrigin.rect = tileBounds[0]; onOpen() }.padding(FolioSpace.MEDIUM.dp)) {
             val gap = 10.dp
             val cell = ((maxWidth - gap) / 2).coerceAtLeast(0.dp)  // a card measured very narrow mid-resize must not give a negative corner (crash on a window-size change)
             val big = if (apps.size > 4) apps.take(3) else apps.take(4)
@@ -99,15 +110,14 @@ internal fun CategoryCard(title: String, apps: List<AppEntry>, modifier: Modifie
                     for (col in 0 until 2) {
                         val index = row * 2 + col
                         when {
-                            index < big.size -> AppIcon(big[index], spokenName(big[index]), Modifier.size(cell).liquidTouch(.88f, 0f)
-                                .clickable { onLaunch(big[index]) }, shape = RoundedCornerShape(cell * .24f))
-                            index == 3 && rest.isNotEmpty() -> Box(Modifier.size(cell).clip(RoundedCornerShape(cell * .24f))
-                                .clickable(onClick = onOpen).semantics { contentDescription = showAllText }) {
-                                val mini = ((cell - 4.dp) / 2).coerceAtLeast(0.dp)
+                            index < big.size -> AppIcon(big[index], spokenName(big[index]), Modifier.size(cell), shape = RoundedCornerShape(cell * .24f))
+                            // Mod: the small icons are no longer cut by a rounded box around the four of them.
+                            index == 3 && rest.isNotEmpty() -> Box(Modifier.size(cell), contentAlignment = Alignment.Center) {
+                                val mini = ((cell - FolioSpace.TINY.dp) / 2).coerceAtLeast(0.dp)
                                 Column(verticalArrangement = Arrangement.spacedBy(FolioSpace.TINY.dp)) {
                                     rest.take(4).chunked(2).forEach { pair ->
                                         Row(horizontalArrangement = Arrangement.spacedBy(FolioSpace.TINY.dp)) {
-                                            pair.forEach { AppIcon(it, null, Modifier.size(mini).clip(RoundedCornerShape(mini * .24f))) }
+                                            pair.forEach { AppIcon(it, null, Modifier.size(mini), shape = RoundedCornerShape(mini * .24f), badge = false) }
                                         }
                                     }
                                 }
@@ -129,7 +139,17 @@ internal fun CategoryCard(title: String, apps: List<AppEntry>, modifier: Modifie
 /** An App Library category opened like an iOS folder: big title and a rounded glass card of every app, over a dimmed background. */
 @Composable
 internal fun CategoryFolder(title: String, apps: List<AppEntry>, onDismiss: () -> Unit, onLaunch: (AppEntry) -> Unit, onActions: (AppEntry) -> Unit) {
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss,
+    // Mod: the folder grows out of the tile that was tapped and shrinks back into it on close (a spring both ways).
+    val grow = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val reduceMotion = LocalReduceMotion.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (reduceMotion) grow.snapTo(1f) else grow.animateTo(1f, FolioMotion.spring(FolioMotion.Menu)) }
+    var closing by androidx.compose.runtime.remember { mutableStateOf(false) }
+    val close: () -> Unit = {
+        if (!closing) { closing = true; scope.launch { if (!reduceMotion) grow.animateTo(0f, FolioMotion.spring(FolioMotion.Firm)); onDismiss() } }
+    }
+    val origin = ModFolderOrigin.rect
+    androidx.compose.ui.window.Dialog(onDismissRequest = close,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val solidGlass = LocalSolidGlass.current
         val appear = rememberEntrance(FolioMotion.pick(old = .82f to 600f, new = FolioMotion.Menu), scenario = PerfScenario.MENU)
@@ -139,7 +159,7 @@ internal fun CategoryFolder(title: String, apps: List<AppEntry>, onDismiss: () -
         // Reduce Transparency gets the stronger dim and no blur.
         FolioDialogWindow(dim = 0f)
         RegisterFolderBlur { FolderBackdrop.blurLevel(appear.value * fade.value, solidGlass) }
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = appear.value * fade.value }.background(FolderBackdrop.scrim(solidGlass)).clickable(androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = onDismiss)
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = appear.value * fade.value * grow.value.coerceIn(0f, 1f) }.background(FolderBackdrop.scrim(solidGlass)).clickable(androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = close)
             .testTag("category-folder-scrim"))
         FoldAvoidingBox(Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing).padding(FolioSpace.XXL.dp)) {
             BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -147,8 +167,21 @@ internal fun CategoryFolder(title: String, apps: List<AppEntry>, onDismiss: () -
                 val availableHeight = maxHeight
                 // ~84dp per app: three or four columns on the cover, up to six unfolded.
                 val columns = evenColumnsOnHinge(((width - 40.dp) / 84.dp).toInt().coerceIn(3, 6), 3)
-                Column(Modifier.width(width).graphicsLayer {
-                    alpha = appear.value * fade.value; scaleX = .9f + .1f * appear.value; scaleY = scaleX
+                val place = androidx.compose.runtime.remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
+                Column(Modifier.width(width).onGloballyPositioned { place[0] = it.boundsInWindow() }.graphicsLayer {
+                    val p = grow.value
+                    val at = place[0]
+                    if (origin != null && at != null && at.width > 0f) {
+                        // From the tile's size and place to the folder's: scale and move together, so it reads as one object growing.
+                        val start = (origin.width / at.width).coerceIn(.2f, 1f)
+                        val sc = start + (1f - start) * p
+                        scaleX = sc; scaleY = sc
+                        translationX = (origin.center.x - at.center.x) * (1f - p)
+                        translationY = (origin.center.y - at.center.y) * (1f - p)
+                        alpha = fade.value * (p * 2.5f).coerceIn(0f, 1f)
+                    } else {
+                        alpha = appear.value * fade.value; scaleX = .9f + .1f * appear.value; scaleY = scaleX
+                    }
                 }) {
                     Text(title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(start = FolioSpace.SMALL.dp, bottom = FolioSpace.MEDIUM.dp))
@@ -181,3 +214,6 @@ internal fun CategoryFolder(title: String, apps: List<AppEntry>, onDismiss: () -
         }
     }
 }
+
+/** Mod: where the last tapped App Library tile sits (window coordinates), so its folder can grow out of it. */
+internal object ModFolderOrigin { var rect: androidx.compose.ui.geometry.Rect? = null }

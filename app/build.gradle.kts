@@ -288,12 +288,23 @@ if (providers.gradleProperty("composeReports").isPresent) {
 // my-folio mod (kept in one block at the end so upstream merges stay clean). The release build is "Folio Liquid": its own
 // app id, so it installs beside the official Folio instead of clashing with its signature, and a mod revision on the version
 // name, so the in-app updater sees each mod build as newer than the upstream version it is built on (and an upstream
-// release as newer again). Bump modRevision for each mod release on the same upstream version; reset it to 1 after a merge.
-val modRevision = 1
+// release as newer again). Bump modRevision for each mod release on the same upstream version (only reset it when the upstream version code changes).
+// Never lower modRevision while folioVersion keeps the same version code (betas share one): the version code below must
+// only ever rise, or a phone with the mod installed cannot update in place.
+val modRevision = 2
 android {
     defaultConfig { versionName = "$folioVersion.$modRevision" }
     buildTypes.getByName("release") {
         applicationIdSuffix = ".liquid"
         manifestPlaceholders["appLabel"] = "Folio Liquid"
+    }
+}
+// The released APK's version code: upstream's code times 100 plus the revision, so each mod build installs over the last
+// one (and over the official code it is based on) and stays below the next upstream version. Release only, so the debug
+// build keeps upstream's formula that its tests check.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val base = android.defaultConfig.versionCode ?: 0
+        variant.outputs.forEach { out -> out.versionCode.set(base * 100 + modRevision) }
     }
 }

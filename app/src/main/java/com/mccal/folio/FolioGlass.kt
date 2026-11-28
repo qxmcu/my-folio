@@ -260,7 +260,8 @@ internal fun androidx.compose.ui.Modifier.edgeFade(state: androidx.compose.found
     edgeFade({ px -> state.value / px }, { px -> if (state.maxValue == Int.MAX_VALUE) 0f else (state.maxValue - state.value) / px })
 
 internal fun androidx.compose.ui.Modifier.edgeFade(state: androidx.compose.foundation.lazy.LazyListState) =
-    edgeFade({ px -> if (state.firstVisibleItemIndex > 0) 1f else state.firstVisibleItemScrollOffset / px }, { px ->
+    // Mod: no top fade at the very top (a zero-height first item made the index above 0 at rest, so the fade never left).
+    edgeFade({ px -> if (!state.canScrollBackward) 0f else if (state.firstVisibleItemIndex > 0) 1f else state.firstVisibleItemScrollOffset / px }, { px ->
         val info = state.layoutInfo
         val last = info.visibleItemsInfo.lastOrNull() ?: return@edgeFade 0f
         if (last.index < info.totalItemsCount - 1) 1f
@@ -268,7 +269,7 @@ internal fun androidx.compose.ui.Modifier.edgeFade(state: androidx.compose.found
     })
 
 internal fun androidx.compose.ui.Modifier.edgeFade(state: androidx.compose.foundation.lazy.grid.LazyGridState) =
-    edgeFade({ px -> if (state.firstVisibleItemIndex > 0) 1f else state.firstVisibleItemScrollOffset / px }, { px ->
+    edgeFade({ px -> if (!state.canScrollBackward) 0f else if (state.firstVisibleItemIndex > 0) 1f else state.firstVisibleItemScrollOffset / px }, { px ->
         val info = state.layoutInfo
         val last = info.visibleItemsInfo.lastOrNull() ?: return@edgeFade 0f
         if (last.index < info.totalItemsCount - 1) 1f

@@ -567,7 +567,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onResume() {
         super.onResume()
-        ModLaunch.onShown() // mod: Home settles back from the app
+        ModLaunch.onShown() // mod: the app's window shrinks back into its icon
         stoppedSinceHome = false
         SoftwareUpdate.afterUpdate(this)
         SoftwareUpdate.startCheckIfDue(this)
@@ -827,9 +827,15 @@ class MainActivity : ComponentActivity() {
                 ?: throw IllegalStateException(getString(R.string.profile_is_unavailable))
             val launcherApps = getSystemService(LauncherApps::class.java)
             val shortcut = app.shortcutId
-            if (shortcut != null) launcherApps.startShortcut(app.packageName, shortcut, screenBounds(bounds), launchOptions(bounds), user)
-            else launcherApps.startMainActivity(app.component, user, screenBounds(bounds), launchOptions(bounds))
-            ModLaunch.onLaunch(bounds, window.decorView.width, window.decorView.height) // mod: Home zooms toward the app
+            // Mod: Folio draws the window growing out of the icon and starts the app as it grows (ModLaunchMotion.kt).
+            val start = {
+                try {
+                    val options = if (ModLaunch.phase == ModLaunch.Phase.OPENING) modLaunchOptions() else launchOptions(bounds)
+                    if (shortcut != null) launcherApps.startShortcut(app.packageName, shortcut, screenBounds(bounds), options, user)
+                    else launcherApps.startMainActivity(app.component, user, screenBounds(bounds), options)
+                } catch (_: Exception) { ModLaunch.cancel(); IslandEvents.notice(this, getString(R.string.app_is_unavailable, app.label), app.icon); model.refresh() }
+            }
+            if (!ModLaunch.begin(app.icon, bounds, window.decorView.width, window.decorView.height, start)) start()
         } catch (_: Exception) { IslandEvents.notice(this, getString(R.string.app_is_unavailable, app.label), app.icon); model.refresh() }
     }
 
@@ -837,6 +843,8 @@ class MainActivity : ComponentActivity() {
         val location = IntArray(2); window.decorView.getLocationOnScreen(location)
         android.graphics.Rect(it).apply { offset(location[0], location[1]) }
     }
+    /** Mod: the app fades in over the window Folio has grown, where the phone honours a launcher's animation. */
+    private fun modLaunchOptions(): Bundle = android.app.ActivityOptions.makeCustomAnimation(this, R.anim.mod_app_enter, R.anim.mod_home_hold).toBundle()
     private fun launchOptions(bounds: android.graphics.Rect?): Bundle? = bounds?.takeUnless { it.isEmpty }?.let {
         android.app.ActivityOptions.makeScaleUpAnimation(window.decorView, it.left, it.top, it.width(), it.height()).toBundle()
     }

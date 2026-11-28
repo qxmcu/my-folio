@@ -785,6 +785,7 @@ private fun NotificationOptions(item: NotificationItem, bounds: android.graphics
             (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { w ->
                 w.setDimAmount(0f)
                 // Same full-screen window as the launcher, so the lifted card lines up exactly with the original.
+                w.attributes = w.attributes.apply { layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS } // mod
                 androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).apply {
                     systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                     hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
@@ -1274,9 +1275,19 @@ private fun ControlCenter(modifier: Modifier, status: DeviceStatus, controlNames
 
         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         val connectivity = listOf(
-            ConnectivityItem(Icons.Rounded.AirplanemodeActive, stringResource(R.string.airplane_mode_2), status.airplane, AccentOrange) { open(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)) },
-            ConnectivityItem(Icons.Rounded.SignalCellularAlt, stringResource(R.string.cellular_data), !status.airplane && (status.cellularLevel ?: 0) > 0, AccentGreen, status.carrierName) { open(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) },
-            ConnectivityItem(Icons.Rounded.Wifi, stringResource(R.string.wi_fi), status.wifiConnected && !status.airplane, AccentBlue, status.wifiName) { open(Intent(Settings.Panel.ACTION_WIFI)) },
+            // Mod: a tap toggles in place through the phone's own Quick Settings tile (ModQuickToggle); a hold, or no service, opens the picker.
+            ConnectivityItem(Icons.Rounded.AirplanemodeActive, stringResource(R.string.airplane_mode_2), status.airplane, AccentOrange,
+                onLongClick = { open(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)) }) {
+                if (!ModQuickToggle.toggle(ModQuickToggle.Tile.AIRPLANE) { open(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)) }) open(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
+            },
+            ConnectivityItem(Icons.Rounded.SignalCellularAlt, stringResource(R.string.cellular_data), !status.airplane && (status.cellularLevel ?: 0) > 0, AccentGreen, status.carrierName,
+                onLongClick = { open(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) }) {
+                if (!ModQuickToggle.toggle(ModQuickToggle.Tile.MOBILE_DATA) { open(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) }) open(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
+            },
+            ConnectivityItem(Icons.Rounded.Wifi, stringResource(R.string.wi_fi), status.wifiConnected && !status.airplane, AccentBlue, status.wifiName,
+                onLongClick = { open(Intent(Settings.Panel.ACTION_WIFI)) }) {
+                if (!ModQuickToggle.toggle(ModQuickToggle.Tile.WIFI) { open(Intent(Settings.Panel.ACTION_WIFI)) }) open(Intent(Settings.Panel.ACTION_WIFI))
+            },
             ConnectivityItem(Icons.Rounded.Bluetooth, stringResource(R.string.bluetooth), controls.bluetoothOn, AccentBlue) {
                 val panel = Intent("android.settings.panel.action.BLUETOOTH")
                 val target = if (panel.resolveActivity(context.packageManager) != null) panel else Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
@@ -1753,7 +1764,7 @@ private fun ConnectivityState(item: ConnectivityItem) {
 @Composable
 private fun ConnectivityTile(item: ConnectivityItem, modifier: Modifier) {
     Column(modifier.fillMaxHeight().heightIn(min = 92.dp).clip(RoundedCornerShape(FolioRadius.GROUP.dp)).background(Color.White.copy(alpha = .10f))
-        .clickable(onClick = item.onClick).padding(FolioSpace.COMPACT.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        .combinedClickable(onLongClick = item.onLongClick, onClick = item.onClick).padding(FolioSpace.COMPACT.dp), verticalArrangement = Arrangement.SpaceBetween) {
         RoundToggle(item.icon, item.label, item.on, item.accent, 36.dp, item.onClick)
         // "Airplane Mode" and "Cellular Data" take two lines in a narrow tile, as they do on the Duo; "Bluetooth" is one word and fits.
         Column(Modifier.padding(top = FolioSpace.SNUG.dp)) {
@@ -1767,7 +1778,7 @@ private fun ConnectivityTile(item: ConnectivityItem, modifier: Modifier) {
 @Composable
 private fun ConnectivityPill(item: ConnectivityItem, modifier: Modifier) {
     Row(modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(FolioRadius.RAIL.dp)).background(Color.White.copy(alpha = .10f))
-        .clickable(onClick = item.onClick).padding(FolioSpace.SNUG.dp), verticalAlignment = Alignment.CenterVertically) {
+        .combinedClickable(onLongClick = item.onLongClick, onClick = item.onClick).padding(FolioSpace.SNUG.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundToggle(item.icon, item.label, item.on, item.accent, 44.dp, item.onClick)
         Spacer(Modifier.width(FolioSpace.COMPACT.dp))
         Column(Modifier.weight(1f)) {
@@ -1837,7 +1848,9 @@ private fun EditableControl(control: CcControl, on: Boolean, accent: Color, cell
 }
 
 /** [detail] is the network or carrier name shown instead of "On" while the connection is on (null when Android does not give one). */
-private data class ConnectivityItem(val icon: ImageVector, val label: String, val on: Boolean, val accent: Color, val detail: String? = null, val onClick: () -> Unit)
+private data class ConnectivityItem(val icon: ImageVector, val label: String, val on: Boolean, val accent: Color, val detail: String? = null,
+    /** Mod: a hold opens the picker (networks, SIMs) where a tap toggles in place. */
+    val onLongClick: (() -> Unit)? = null, val onClick: () -> Unit)
 
 /** Elapsed and total position for a playing track, ticking once a second while playing. */
 @Composable

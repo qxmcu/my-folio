@@ -19,7 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
  * shadow (all graphics-layer values read when drawing, so nothing recomposes per frame), and no scale at all under Reduce Motion, only a dim.
  */
 internal object PressFeedback {
-    const val DIP = .88f
+    const val DIP = .92f
     /** Mod: going down under the finger is quick and only slightly soft; coming back is bouncier. */
     val LIQUID_PRESS = .72f to 1100f
     val LIQUID_RELEASE = .52f to 520f

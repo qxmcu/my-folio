@@ -219,12 +219,20 @@ internal fun Modifier.liquidTouch(depth: Float = .97f, lean: Float = 6f): Modifi
                     settle?.cancel()
                     settle = launch { scale.animateTo(depth, press) }
                     val limit = lean * density
+                    val slop = viewConfiguration.touchSlop
+                    var scrolling = false
                     while (true) {
                         val ev = awaitPointerEvent(PointerEventPass.Initial)
                         val ch = ev.changes.firstOrNull { it.id == first.id } ?: break
                         if (!ch.pressed) break
-                        if (limit <= 0f) continue
                         val dx = ch.position.x - start.x; val dy = ch.position.y - start.y
+                        // A finger that travels is a scroll or a swipe, not a press: let go of the squish at once so lists
+                        // and pages move cleanly instead of carrying a pressed item along.
+                        if (!scrolling && dx * dx + dy * dy > slop * slop) {
+                            scrolling = true
+                            settle?.cancel(); settle = launch { scale.animateTo(1f, release) }
+                        }
+                        if (limit <= 0f) continue
                         // Lean toward the finger, softly limited, so a swipe has some give without the widget sliding away.
                         shiftX.floatValue = limit * (dx / (kotlin.math.abs(dx) + limit * 6f))
                         shiftY.floatValue = limit * (dy / (kotlin.math.abs(dy) + limit * 6f))
@@ -280,7 +288,7 @@ internal fun Modifier.swipeGive(pager: androidx.compose.foundation.pager.PagerSt
     if (reduce) this else graphicsLayer {
         val away = kotlin.math.abs((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
         // Deepest half-way, back to full size at either end: 4 * away * (1 - away) peaks at 1 when away is .5.
-        val s = 1f - .035f * 4f * away * (1f - away)
+        val s = 1f - .02f * 4f * away * (1f - away)
         scaleX = s; scaleY = s
     }
 

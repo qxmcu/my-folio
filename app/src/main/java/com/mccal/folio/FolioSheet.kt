@@ -165,7 +165,8 @@ internal fun ModalBottomSheet(
                 val view = androidx.compose.ui.platform.LocalView.current
                 androidx.compose.runtime.LaunchedEffect(view) {
                     (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { w ->
-                        androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).apply {
+                        w.attributes = w.attributes.apply { layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS } // mod: no letterboxed strip at the top
+                androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).apply {
                             systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                             hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
                         }
@@ -206,6 +207,7 @@ private fun FullScreenPage(onDismissRequest: () -> Unit, content: @Composable Co
             (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { w ->
                 w.setDimAmount(0f)
                 w.setWindowAnimations(0)
+                w.attributes = w.attributes.apply { layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS } // mod: no letterboxed strip at the top
                 androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).apply {
                     systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                     hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
@@ -410,7 +412,8 @@ internal fun FolioDialogWindow(dim: Float, blurRadiusDp: Int = 0) {
                 w.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
                 w.attributes = w.attributes.apply { blurBehindRadius = with(density) { blurRadiusDp.dp.roundToPx() } }
             }
-            androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).apply {
+            w.attributes = w.attributes.apply { layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS } // mod: no letterboxed strip at the top
+                androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).apply {
                 systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
             }
