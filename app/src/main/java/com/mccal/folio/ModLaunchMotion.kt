@@ -53,8 +53,6 @@ internal object ModLaunch {
         private set
     var icon: ImageBitmap? = null
         private set
-    var fill: Color = Color(0xFF202024.toInt())
-        private set
     /** The window over Home; dropped once the app has covered the screen, so Home's last frame is Home itself. */
     var cardShown by mutableStateOf(false)
         private set
@@ -74,7 +72,6 @@ internal object ModLaunch {
         origin = if (bounds == null || bounds.isEmpty) Rect(Offset(windowWidth / 2f, windowHeight / 2f), side / 2f)
         else Rect(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat())
         icon = appIcon.asImageBitmap()
-        fill = averageColor(appIcon)
         pending = start
         opened = false
         cardShown = true
@@ -111,16 +108,6 @@ internal object ModLaunch {
 
     internal fun settled() { if (phase == Phase.CLOSING) { phase = Phase.IDLE; cardShown = false } }
 
-    private fun averageColor(b: Bitmap): Color = runCatching {
-        val small = Bitmap.createScaledBitmap(if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b, 12, 12, true)
-        var r = 0L; var g = 0L; var bl = 0L; var n = 0L
-        for (y in 0 until 12) for (x in 0 until 12) {
-            val c = small.getPixel(x, y)
-            if ((c ushr 24) < 200) continue
-            r += (c shr 16) and 255; g += (c shr 8) and 255; bl += c and 255; n++
-        }
-        if (n == 0L) Color(0xFF202024.toInt()) else Color((r / n).toInt(), (g / n).toInt(), (bl / n).toInt())
-    }.getOrDefault(Color(0xFF202024.toInt()))
 }
 
 /**
@@ -143,12 +130,12 @@ internal fun Modifier.modLaunchMotion(): Modifier {
                 kotlinx.coroutines.coroutineScope {
                     // Start the app a third of the way in, so it is drawing by the time the window is full.
                     launch { snapshotFlow { p.value }.first { it >= .35f }; ModLaunch.startPending() }
-                    p.animateTo(1f, FolioMotion.spring(.9f to 420f))
+                    p.animateTo(1f, FolioMotion.spring(1f to 360f))
                 }
             }
             ModLaunch.Phase.CLOSING -> {
                 if (p.value < .5f) p.snapTo(1f)
-                p.animateTo(0f, FolioMotion.spring(.86f to 380f))
+                p.animateTo(0f, FolioMotion.spring(1f to 320f))
                 ModLaunch.settled()
             }
             ModLaunch.Phase.IDLE -> if (p.value != 0f) p.snapTo(0f)
@@ -160,22 +147,27 @@ internal fun Modifier.modLaunchMotion(): Modifier {
         val v = p.value
         if (v <= 0.001f || ModLaunch.phase == ModLaunch.Phase.IDLE) return@drawWithContent
         // Home dims under the window.
-        drawRect(Color.Black, alpha = .3f * v.coerceIn(0f, 1f))
+        drawRect(Color.Black, alpha = .22f * v.coerceIn(0f, 1f))
         if (!ModLaunch.cardShown) return@drawWithContent
         val o = ModLaunch.origin
         val left = o.left * (1f - v); val top = o.top * (1f - v)
         val right = o.right + (size.width - o.right) * v; val bottom = o.bottom + (size.height - o.bottom) * v
         val w = right - left; val h = bottom - top
         val r = o.width * .24f + (corner.toPx() - o.width * .24f) * v
-        drawRoundRect(ModLaunch.fill, Offset(left, top), Size(w, h), CornerRadius(r, r))
+        // Dark glass, never the icon's colour: a smoked pane that thickens as it grows, with a faint rim of light.
+        drawRoundRect(Color.Black, Offset(left, top), Size(w, h), CornerRadius(r, r), alpha = .38f + .32f * v.coerceIn(0f, 1f))
+        drawRoundRect(Color.White, Offset(left, top), Size(w, h), CornerRadius(r, r), alpha = .14f * (1f - v.coerceIn(0f, 1f)),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
         // The icon in the middle grows from its own size towards the size the app's splash screen shows it at.
         ModLaunch.icon?.let { img ->
-            val target = minOf(160.dp.toPx(), size.minDimension * .42f)
+            val target = o.width * 1.6f
             val s = o.width + (maxOf(target, o.width * 1.12f) - o.width) * v
             val cx = left + w / 2f; val cy = top + h / 2f
-            drawImage(img, IntOffset.Zero, IntSize(img.width, img.height),
+            // The icon rides out with the pane and fades as it grows, so it hands over to the app instead of flashing.
+            val a = (1f - v * 1.25f).coerceIn(0f, 1f)
+            if (a > 0f) drawImage(img, IntOffset.Zero, IntSize(img.width, img.height),
                 IntOffset((cx - s / 2f).toInt(), (cy - s / 2f).toInt()), IntSize(s.toInt(), s.toInt()),
-                filterQuality = FilterQuality.Medium)
+                alpha = a, filterQuality = FilterQuality.Medium)
         }
     }.graphicsLayer {
         val v = p.value
