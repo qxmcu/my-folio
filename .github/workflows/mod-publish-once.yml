@@ -1,0 +1,18 @@
+name: Publish Tellerium release
+on:
+  push:
+    branches: ['claude/launcher-battery-ui-polish-mbcvhl']
+    paths: ['.mod-release/**']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd .mod-release && sha256sum -c SHA256SUMS.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.7.0-beta.6.14 .mod-release/TelleriumLauncher-0.7.0-beta.6.14.apk .mod-release/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target 9e4418d879b9f3101868390b1a5e41a5ddfb6518 --title "Tellerium Launcher 0.7.0-beta.6.14" --notes-file .mod-release/notes.md --latest
