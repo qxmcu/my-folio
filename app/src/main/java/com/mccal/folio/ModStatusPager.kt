@@ -73,7 +73,10 @@ internal fun ModStatusPager(ink: Color, timeSize: TextUnit, detailSize: TextUnit
     val media = IslandListenerService.media.collectAsStateWithLifecycle().value
     val tick by rememberMinuteTick()
     var event by remember { mutableStateOf<UpNextEvent?>(null) }
-    LaunchedEffect(tick) { event = withContext(Dispatchers.IO) { UpNext.events(context, limit = 1).firstOrNull() } }
+    // The next event: every 15 minutes and whenever Home comes back, not every minute (a calendar query costs battery).
+    val visible by FolioForeground.visible.collectAsStateWithLifecycle()
+    val quarter = tick.hashCode() / 15
+    LaunchedEffect(quarter, visible) { if (visible) event = withContext(Dispatchers.IO) { UpNext.events(context, limit = 1).firstOrNull() } }
     // Always all three, so a swipe always goes somewhere; an empty page says so quietly.
     val pages = listOf(StatusPage.STATUS, StatusPage.MEDIA, StatusPage.EVENT)
 
@@ -164,7 +167,6 @@ internal fun ModStatusPager(ink: Color, timeSize: TextUnit, detailSize: TextUnit
 @Composable
 private fun MediaPage(media: IslandActivity.Media, ink: Color, detailSize: TextUnit) {
     val context = LocalContext.current
-    val controls = remember(media) { runCatching { media.controller.transportControls }.getOrNull() }
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp)) {
         val art = media.art ?: media.icon
@@ -175,9 +177,9 @@ private fun MediaPage(media: IslandActivity.Media, ink: Color, detailSize: TextU
             textAlign = TextAlign.Center)
         Row(verticalAlignment = Alignment.CenterVertically) {
             MiniButton(if (media.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, ink, 22.dp) {
-                if (media.playing) controls?.pause() else controls?.play()
+                ModMedia.send(context, media, ModMedia.Action.PLAY_PAUSE)
             }
-            if (media.canSkipNext) MiniButton(Icons.Rounded.SkipNext, ink, 22.dp) { controls?.skipToNext() }
+            if (media.canSkipNext) MiniButton(Icons.Rounded.SkipNext, ink, 22.dp) { ModMedia.send(context, media, ModMedia.Action.NEXT) }
         }
     }
 }

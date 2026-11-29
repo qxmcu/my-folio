@@ -86,14 +86,14 @@
         android:enableOnBackInvokedCallback="true">
         <!-- Tellerium: lets the Shizuku app hand Tellerium its binder (Control Center toggles). -->
         <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku"
-            android:multiprocess="false" android:enabled="true" android:exported="true"
+            android:multiprocess="false" android:enabled="false" android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <!-- Tellerium Quick Toggles: the pairing code from its notification, and starting the helper again after a restart. -->
         <activity android:name=".ModShellSetupActivity" android:exported="false" android:label="@string/mod_shell_title"
             android:taskAffinity="com.mccal.folio.tellerium.setup" android:launchMode="singleTask" android:resizeableActivity="true"
             android:theme="@style/Theme.Duo" android:windowSoftInputMode="adjustResize" />
         <receiver android:name=".ModPairReceiver" android:exported="false" />
-        <receiver android:name=".ModBootReceiver" android:exported="true" android:directBootAware="false">
+        <receiver android:name=".ModBootReceiver" android:exported="true" android:enabled="false" android:directBootAware="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />

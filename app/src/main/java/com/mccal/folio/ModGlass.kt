@@ -179,7 +179,7 @@ internal object ModGlyphs {
  * in the graphics layer. Reduce Motion keeps the old behaviour (no extra motion).
  */
 internal fun Modifier.liquidPress(source: InteractionSource, depth: Float = .93f): Modifier = composed {
-    val reduce = LocalReduceMotion.current
+    val reduce = modStill()
     val scale = remember { Animatable(1f) }
     LaunchedEffect(source, reduce) {
         if (reduce) return@LaunchedEffect
@@ -200,7 +200,7 @@ internal fun Modifier.liquidPress(source: InteractionSource, depth: Float = .93f
  * moving (a swipe) lets the surface spring back and lean a little the way the finger goes, then settle on release.
  */
 internal fun Modifier.liquidTouch(depth: Float = .97f, lean: Float = 6f): Modifier = composed {
-    val reduce = LocalReduceMotion.current
+    val reduce = modStill()
     if (reduce) return@composed this
     val scale = remember { Animatable(1f) }
     // Lean is plain state while the finger moves (no coroutine per move event) and springs home on release.

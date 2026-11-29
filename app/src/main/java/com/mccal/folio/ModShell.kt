@@ -71,6 +71,7 @@ internal object ModShell {
     fun setInPlace(context: Context, on: Boolean) {
         val app = context.applicationContext
         prefs(app).edit().putBoolean("in_place", on).apply()
+        components(app, on)
         if (!on) Thread { runCatching { send(app, "stop") }; readyState.value = false }.start()
     }
 
@@ -245,7 +246,7 @@ internal object ModShell {
         if (ok && (turnedOn || canWriteSecure(app))) runCatching { Settings.Global.putInt(app.contentResolver, "adb_wifi_enabled", 0) }
         readyState.value = ok
         message.value = if (ok) null else app.getString(R.string.mod_shell_start_failed)
-        if (ok) { notifyDone(app, app.getString(R.string.mod_shell_ready)); prefs(app).edit().putBoolean("in_place", true).apply() }
+        if (ok) { notifyDone(app, app.getString(R.string.mod_shell_ready)); prefs(app).edit().putBoolean("in_place", true).apply(); components(app, true) }
         return ok
     }
 
@@ -264,12 +265,28 @@ internal object ModShell {
         return false
     }
 
+    /**
+     * The Shizuku provider and the boot receiver exist only while toggling in place is on: off (the default), Tellerium
+     * starts no extra component when its process starts and is never woken at boot.
+     */
+    /** At start: the components follow the switch (they are off in the manifest, for the default). */
+    fun syncComponents(context: Context) { if (inPlace(context)) components(context.applicationContext, true) }
+
+    private fun components(context: Context, on: Boolean) {
+        val pm = context.packageManager
+        val state = if (on) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        for (name in listOf("rikka.shizuku.ShizukuProvider", ModBootReceiver::class.java.name)) runCatching {
+            pm.setComponentEnabledSetting(ComponentName(context, name), state, android.content.pm.PackageManager.DONT_KILL_APP)
+        }
+    }
+
     /** Start over: stop the helper, forget the pairing and its key, and go back to the first step. */
     fun reset(context: Context) {
         val app = context.applicationContext
         Thread {
             runCatching { send(app, "stop") }
             prefs(app).edit().clear().apply()
+            components(app, false)
             File(app.filesDir, "tellerium_adb").deleteRecursively()
             runCatching { ModAdb.forget() }
             stopDiscovery(app)

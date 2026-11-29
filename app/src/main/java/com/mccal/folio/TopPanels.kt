@@ -1953,13 +1953,15 @@ internal fun MediaTile(media: IslandActivity.Media?, modifier: Modifier, cell: D
             }
             if (media != null) Box(Modifier.padding(horizontal = cell * .16f)) { MediaScrubber(media, artAccent?.let { Color(vividTint(it.toArgb())) }) } else Spacer(Modifier.height(1.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val t = media?.controller?.transportControls
+                // Tellerium: buttons go through ModMedia, which still reaches the player when its session was replaced.
+                val mediaContext = LocalContext.current
+                val t = media
                 val tint = Color.White.copy(alpha = if (t != null) 1f else .35f)
                 // Each control draws as small as before and takes a third of the tile's width and at least 48 dp of height (A11Y-1): the glyph is not the only part that answers a tap.
-                Box(Modifier.testTag("cc-previous").weight(1f).heightIn(min = FolioTouch.MIN.dp).clip(CircleShape).clickable(t != null) { t?.skipToPrevious() }, contentAlignment = Alignment.Center) {
+                Box(Modifier.testTag("cc-previous").weight(1f).heightIn(min = FolioTouch.MIN.dp).clip(CircleShape).clickable(t != null) { ModMedia.send(mediaContext, media, ModMedia.Action.PREVIOUS) }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.FastRewind, stringResource(R.string.previous), tint = tint, modifier = Modifier.size(cell * .34f))
                 }
-                Box(Modifier.testTag("cc-play").weight(1f).heightIn(min = FolioTouch.MIN.dp).clip(CircleShape).clickable(t != null) { if (media?.playing == true) t?.pause() else t?.play() },
+                Box(Modifier.testTag("cc-play").weight(1f).heightIn(min = FolioTouch.MIN.dp).clip(CircleShape).clickable(t != null) { ModMedia.send(mediaContext, media, ModMedia.Action.PLAY_PAUSE) },
                     contentAlignment = Alignment.Center) {
                     Box(Modifier.size(cell * .46f).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
                         Icon(if (media?.playing == true) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
@@ -1967,7 +1969,7 @@ internal fun MediaTile(media: IslandActivity.Media?, modifier: Modifier, cell: D
                             tint = if (t != null) Color.Black else Color.Black.copy(alpha = .35f), modifier = Modifier.size(cell * .26f))
                     }
                 }
-                Box(Modifier.testTag("cc-next").weight(1f).heightIn(min = FolioTouch.MIN.dp).clip(CircleShape).clickable(t != null) { t?.skipToNext() }, contentAlignment = Alignment.Center) {
+                Box(Modifier.testTag("cc-next").weight(1f).heightIn(min = FolioTouch.MIN.dp).clip(CircleShape).clickable(t != null) { ModMedia.send(mediaContext, media, ModMedia.Action.NEXT) }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.FastForward, stringResource(R.string.next), tint = tint, modifier = Modifier.size(cell * .34f))
                 }
             }

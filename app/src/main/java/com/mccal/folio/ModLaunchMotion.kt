@@ -1,5 +1,6 @@
 package com.mccal.folio
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
@@ -116,7 +117,7 @@ internal object ModLaunch {
  */
 @Composable
 internal fun Modifier.modLaunchMotion(): Modifier {
-    val reduce = LocalReduceMotion.current
+    val reduce = modStill()
     SideEffect { ModLaunch.enabled = !reduce }
     if (reduce) return this
     // 0: icon at rest in its place. 1: the window fills the screen.
@@ -209,3 +210,27 @@ internal object ModCcOrigin {
     fun tapped() { tappedAt = android.os.SystemClock.uptimeMillis() }
     fun recent(): Boolean = (android.os.SystemClock.uptimeMillis() - tappedAt < 800).also { lastFromPill = it }
 }
+
+/**
+ * Tellerium: Battery Saver turns the mod's extra motion off (launch window, page depth, widget lean, touch squish), so a
+ * phone saving power draws only what Folio itself draws. Updated from the system broadcast; no polling.
+ */
+internal object ModPower {
+    var saving by mutableStateOf(false)
+        private set
+    private var registered = false
+    fun watch(context: Context) {
+        if (registered) return
+        registered = true
+        val app = context.applicationContext
+        val pm = app.getSystemService(android.os.PowerManager::class.java)
+        saving = pm?.isPowerSaveMode == true
+        app.registerReceiver(object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context, i: android.content.Intent) { saving = pm?.isPowerSaveMode == true }
+        }, android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+    }
+}
+
+/** Reduce Motion or Battery Saver: either way, no extra Tellerium motion. */
+@Composable
+internal fun modStill(): Boolean = LocalReduceMotion.current || ModPower.saving

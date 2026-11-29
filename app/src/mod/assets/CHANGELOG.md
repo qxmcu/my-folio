@@ -2,6 +2,14 @@
 
 What's new in each Tellerium build. Tellerium is built on Folio by McCal; Folio's own changelog is on its GitHub.
 
+## [0.7.0-beta.6.12] - 2026-11-29
+
+### Fixed
+- **Music buttons in Control Center work:** play, pause, next and previous reach the player even after the app swaps its session, the same way headphone buttons do. The status pill's buttons too.
+
+### Changed
+- **Easier on the battery:** Battery Saver turns Tellerium's extra motion off, the status pill checks your calendar every 15 minutes instead of every minute, and with Toggle in Control Center off nothing extra starts with the app or at boot.
+
 ## [0.7.0-beta.6.11] - 2026-11-29
 
 ### Added

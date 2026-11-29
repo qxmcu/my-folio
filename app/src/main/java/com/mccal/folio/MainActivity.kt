@@ -116,6 +116,8 @@ class MainActivity : ComponentActivity() {
         // Mod: no task screenshot of Home. The phone's window switcher drew it with black where Home is transparent
         // (around the wallpaper), as a dark-edged card when Home is dragged into it.
         if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
+        ModPower.watch(this) // Tellerium: Battery Saver turns the mod's extra motion off
+        ModShell.syncComponents(this)
         FolioMotion.initialize(this)
         setupExperience = SetupExperience(this)
         Installs.start(this); NewApps.load(this)
