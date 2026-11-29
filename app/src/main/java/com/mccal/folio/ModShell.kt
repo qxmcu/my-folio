@@ -178,29 +178,48 @@ internal object ModShell {
 
     // ---- Starting the helper ----------------------------------------------------------------------------------------
 
+    /** What the last start did, step by step, for the setup screen's details (and for a bug report). */
+    val log = MutableStateFlow<List<String>>(emptyList())
+    private fun note(line: String) { log.value = (log.value + line).takeLast(40) }
+
     /** Connects over Wireless debugging (turning it on first if Tellerium may), starts the helper, turns it off again. */
     fun startHelper(context: Context): Boolean {
         val app = context.applicationContext
         if (ping(app)) { readyState.value = true; message.value = null; return true }
         if (!paired(app)) return false
+        log.value = emptyList()
         message.value = app.getString(R.string.mod_shell_starting)
+        note("Android ${android.os.Build.VERSION.SDK_INT}, wireless debugging ${if (wirelessDebuggingOn(app)) "on" else "off"}, secure settings ${canWriteSecure(app)}") // english-only
         val turnedOn = if (!wirelessDebuggingOn(app) && canWriteSecure(app)) {
-            runCatching { Settings.Global.putInt(app.contentResolver, "adb_wifi_enabled", 1) }.isSuccess.also { Thread.sleep(1_500) }
+            runCatching { Settings.Global.putInt(app.contentResolver, "adb_wifi_enabled", 1) }.isSuccess.also { Thread.sleep(2_000) }
         } else false
         val ok = runCatching {
             val adb = ModAdb.get(app)
-            if (!adb.isConnected) adb.connectTls(app, 12_000)
-            if (!canWriteSecure(app)) shell(adb, "pm grant ${app.packageName} android.permission.WRITE_SECURE_SETTINGS") // english-only
+            if (!connect(app, adb)) return@runCatching false
+            note("connected") // english-only
+            if (!canWriteSecure(app)) note("grant: " + shellOut(adb, "pm grant ${app.packageName} android.permission.WRITE_SECURE_SETTINGS 2>&1; echo done")) // english-only
             val p = prefs(app)
             val port = p.getInt("port", 0).takeIf { it > 0 } ?: (20_000 + java.security.SecureRandom().nextInt(30_000)).also { p.edit().putInt("port", it).apply() }
             val token = p.getString("token", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").also { p.edit().putString("token", it).apply() }
             val apk = app.applicationInfo.sourceDir
-            shell(adb, "CLASSPATH=$apk setsid nohup app_process /system/bin ${ModShellServer::class.java.name} $port $token ${app.packageName} >/dev/null 2>&1 &") // english-only
+            val main = ModShellServer::class.java.name
+            val logFile = "/data/local/tmp/tellerium_helper.log"
+            // Two ways to leave the helper running after this connection closes; the second if a phone has no setsid.
+            val launches = listOf(
+                "CLASSPATH=$apk setsid nohup app_process /system/bin $main $port $token ${app.packageName} >$logFile 2>&1 &", // english-only
+                "(CLASSPATH=$apk nohup app_process /system/bin $main $port $token ${app.packageName} >$logFile 2>&1 &)", // english-only
+            )
             var up = false
-            for (i in 0 until 20) { Thread.sleep(250); if (ping(app)) { up = true; break } }
+            for ((i, launch) in launches.withIndex()) {
+                shell(adb, launch)
+                for (t in 0 until 24) { Thread.sleep(250); if (ping(app)) { up = true; break } }
+                if (up) { note("helper answered (way ${i + 1})"); break } // english-only
+                note("way ${i + 1}: no answer. " + shellOut(adb, // english-only
+                    "ps -A -o PID,ARGS 2>/dev/null | grep -i ModShellServer | grep -v grep; echo listen:; (netstat -ltn 2>/dev/null || ss -ltn 2>/dev/null) | grep :$port; echo log:; tail -n 15 $logFile")) // english-only
+            }
             runCatching { adb.disconnect() }
             up
-        }.getOrDefault(false)
+        }.onFailure { note("error: ${it.javaClass.simpleName}: ${it.message}") }.getOrDefault(false) // english-only
         // Leave Wireless debugging as it was before Tellerium touched it; after setup it can go off, the helper keeps running.
         if (ok && (turnedOn || canWriteSecure(app))) runCatching { Settings.Global.putInt(app.contentResolver, "adb_wifi_enabled", 0) }
         readyState.value = ok
@@ -209,15 +228,88 @@ internal object ModShell {
         return ok
     }
 
-    private fun shell(adb: AbsAdbConnectionManager, command: String) {
+    /** Wireless debugging's own connection: found automatically, else by Tellerium's own search, else the port you typed. */
+    private fun connect(app: Context, adb: ModAdb): Boolean {
+        if (adb.isConnected) return true
+        runCatching { if (adb.connectTls(app, 8_000)) return true }.onFailure { note("auto connect: ${it.javaClass.simpleName}: ${it.message}") } // english-only
+        val found = discover(app, "_adb-tls-connect._tcp", 6_000)
+        val port = prefs(app).getInt("connect_port", 0).takeIf { it > 0 } ?: found?.second
+        if (port == null || port <= 0) { note("no connect port found; type it on the setup screen"); return false } // english-only
+        val hosts = listOfNotNull("127.0.0.1", found?.first, wifiAddress(app)).distinct()
+        for (host in hosts) {
+            runCatching { if (adb.connect(host, port)) { note("connected to $host:$port"); return true } } // english-only
+                .onFailure { note("connect $host:$port: ${it.javaClass.simpleName}: ${it.message}") } // english-only
+        }
+        return false
+    }
+
+    /** Start over: stop the helper, forget the pairing and its key, and go back to the first step. */
+    fun reset(context: Context) {
+        val app = context.applicationContext
+        Thread {
+            runCatching { send(app, "stop") }
+            prefs(app).edit().clear().apply()
+            File(app.filesDir, "tellerium_adb").deleteRecursively()
+            runCatching { ModAdb.forget() }
+            stopDiscovery(app)
+            pairingPort = 0; pairingHost = null; foundPort.value = 0
+            readyState.value = false; message.value = null; log.value = emptyList()
+            app.getSystemService(NotificationManager::class.java)?.cancel(NOTIFY_ID)
+        }.start()
+    }
+
+    /** The port from the Wireless debugging screen ("IP address & Port"), for when Tellerium cannot find it. */
+    fun setConnectPort(context: Context, port: Int) = prefs(context).edit().putInt("connect_port", port).apply()
+
+    private fun wifiAddress(context: Context): String? = runCatching {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        cm.getLinkProperties(cm.activeNetwork)?.linkAddresses?.map { it.address }?.firstOrNull { it is java.net.Inet4Address && !it.isLoopbackAddress }?.hostAddress
+    }.getOrNull()
+
+    /** One mDNS search: the first service of [type] on this phone, as host and port. */
+    @Suppress("DEPRECATION")
+    private fun discover(context: Context, type: String, timeoutMs: Long): Pair<String?, Int>? {
+        val nsd = context.getSystemService(NsdManager::class.java) ?: return null
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var result: Pair<String?, Int>? = null
+        val listener = object : NsdManager.DiscoveryListener {
+            override fun onDiscoveryStarted(serviceType: String) {}
+            override fun onDiscoveryStopped(serviceType: String) {}
+            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) { latch.countDown() }
+            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
+            override fun onServiceLost(serviceInfo: NsdServiceInfo) {}
+            override fun onServiceFound(serviceInfo: NsdServiceInfo) {
+                runCatching {
+                    nsd.resolveService(serviceInfo, object : NsdManager.ResolveListener {
+                        override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {}
+                        override fun onServiceResolved(info: NsdServiceInfo) { if (result == null) { result = info.host?.hostAddress to info.port; latch.countDown() } }
+                    })
+                }
+            }
+        }
+        runCatching { nsd.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener) }
+        latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+        runCatching { nsd.stopServiceDiscovery(listener) }
+        return result
+    }
+
+    private fun shell(adb: AbsAdbConnectionManager, command: String) { shellOut(adb, command) }
+
+    /** Runs [command] in the ADB shell and returns what it printed (at most a few seconds' worth). */
+    private fun shellOut(adb: AbsAdbConnectionManager, command: String): String = runCatching {
         adb.openStream("shell:$command").use { stream ->
             val input = stream.openInputStream()
+            val out = java.io.ByteArrayOutputStream()
             val buf = ByteArray(4096)
-            // Read until the command finishes (the stream closes), at most a few seconds.
             val until = System.currentTimeMillis() + 5_000
-            while (System.currentTimeMillis() < until) { if (runCatching { input.read(buf) }.getOrDefault(-1) < 0) break }
+            while (System.currentTimeMillis() < until) {
+                val n = runCatching { input.read(buf) }.getOrDefault(-1)
+                if (n < 0) break
+                out.write(buf, 0, n)
+            }
+            out.toString().trim().replace('\n', ' ').take(600)
         }
-    }
+    }.getOrElse { "(${it.javaClass.simpleName}: ${it.message})" }
 
     // ---- Talking to the helper --------------------------------------------------------------------------------------
 
@@ -297,6 +389,8 @@ internal class ModAdb private constructor(context: Context) : AbsAdbConnectionMa
 
     companion object {
         @Volatile private var instance: ModAdb? = null
+        /** Drops the connection and the loaded key, for Start over. */
+        fun forget() { synchronized(this) { runCatching { instance?.close() }; instance = null } }
         fun get(context: Context): ModAdb = instance ?: synchronized(this) {
             instance ?: run {
                 // TLS 1.3 for pairing on every Android version: Conscrypt first.
@@ -357,6 +451,7 @@ object ModShellServer {
     private fun run(command: String, pkg: String): Boolean {
         val script = when (command) {
             "ping" -> return true
+            "stop" -> { Thread { Thread.sleep(200); kotlin.system.exitProcess(0) }.start(); return true }
             "wifi on" -> "cmd wifi set-wifi-enabled enabled || svc wifi enable" // english-only
             "wifi off" -> "cmd wifi set-wifi-enabled disabled || svc wifi disable" // english-only
             "data on" -> "svc data enable" // english-only

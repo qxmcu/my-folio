@@ -2904,4 +2904,8 @@
     <string name="mod_shell_port_hint">포트 (콜론 뒤의 숫자)</string>
     <string name="mod_shell_pairing">페어링하는 중…</string>
     <string name="mod_shell_need_port">페어링 포트를 찾지 못했습니다. 페어링 팝업의 포트(콜론 뒤의 숫자)도 입력하세요.</string>
+    <string name="mod_shell_connect_port_hint">무선 디버깅 포트 (IP 주소 및 포트의 콜론 뒤 숫자)</string>
+    <string name="mod_shell_details">세부정보</string>
+    <string name="mod_shell_copy_details">세부정보 복사</string>
+    <string name="mod_shell_start_over">처음부터 다시</string>
 </resources>

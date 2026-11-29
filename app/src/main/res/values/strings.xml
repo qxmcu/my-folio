@@ -2957,4 +2957,8 @@
     <string name="mod_shell_port_hint">Port (the number after the colon)</string>
     <string name="mod_shell_pairing">Pairing…</string>
     <string name="mod_shell_need_port">Tellerium couldn\'t find the pairing port. Type the port from the pairing popup too (the number after the colon).</string>
+    <string name="mod_shell_connect_port_hint">Wireless debugging port (after the colon under IP address &amp; Port)</string>
+    <string name="mod_shell_details">Details</string>
+    <string name="mod_shell_copy_details">Copy details</string>
+    <string name="mod_shell_start_over">Start over</string>
 </resources>

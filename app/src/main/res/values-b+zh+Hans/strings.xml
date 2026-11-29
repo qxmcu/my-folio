@@ -2882,4 +2882,8 @@
     <string name="mod_shell_port_hint">端口（冒号后面的数字）</string>
     <string name="mod_shell_pairing">正在配对…</string>
     <string name="mod_shell_need_port">找不到配对端口。请同时输入配对弹窗中的端口（冒号后面的数字）。</string>
+    <string name="mod_shell_connect_port_hint">无线调试端口（“IP 地址和端口”中冒号后面的数字）</string>
+    <string name="mod_shell_details">详细信息</string>
+    <string name="mod_shell_copy_details">复制详细信息</string>
+    <string name="mod_shell_start_over">重新开始</string>
 </resources>

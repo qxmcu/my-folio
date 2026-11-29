@@ -117,7 +117,30 @@ internal fun ModShellSetupContent(onDone: () -> Unit) {
         SetupStep(4, stringResource(R.string.mod_shell_step_start), stringResource(R.string.mod_shell_step_start_text), ready,
             step == ModShell.Step.START, stringResource(R.string.mod_shell_start)) { Thread { ModShell.startHelper(context) }.start() }
         message?.let { Text(it, color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.bodyMedium) }
+        val log by ModShell.log.collectAsStateWithLifecycle()
+        // When starting fails: the Wireless debugging port by hand, and what happened, to copy into a bug report.
+        if (step == ModShell.Step.START && !ready && log.isNotEmpty()) {
+            var connectPort by remember { mutableStateOf("") }
+            OutlinedTextField(connectPort, { connectPort = it.filter(Char::isDigit).take(5) }, Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text(stringResource(R.string.mod_shell_connect_port_hint)) },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number))
+            FolioButton(stringResource(R.string.mod_shell_start), {
+                connectPort.toIntOrNull()?.let { ModShell.setConnectPort(context, it) }
+                Thread { ModShell.startHelper(context) }.start()
+            }, Modifier.fillMaxWidth())
+            Text(stringResource(R.string.mod_shell_details), color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(log.joinToString("\n"), color = Color.White.copy(alpha = .6f), style = MaterialTheme.typography.bodySmall,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+            FolioButton(stringResource(R.string.mod_shell_copy_details), {
+                context.getSystemService(android.content.ClipboardManager::class.java)
+                    ?.setPrimaryClip(android.content.ClipData.newPlainText("Tellerium", log.joinToString("\n"))) // english-only
+            }, Modifier.fillMaxWidth(), style = FolioButtonStyle.TONAL)
+        }
         if (ready) Text(stringResource(R.string.mod_shell_ready_text), color = FolioColors.Green, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        // Start over: if a setup didn't take, wipe it and go again from step 1.
+        if (ModShell.paired(context) || log.isNotEmpty() || message != null)
+            FolioButton(stringResource(R.string.mod_shell_start_over), { ModShell.reset(context); code = ""; port = "" },
+                Modifier.fillMaxWidth(), style = FolioButtonStyle.PLAIN)
         FolioButton(stringResource(R.string.mod_shell_done), onDone, Modifier.fillMaxWidth(), style = FolioButtonStyle.TONAL)
     }
 }

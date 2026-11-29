@@ -2,6 +2,13 @@
 
 What's new in each Tellerium build. Tellerium is built on Folio by McCal; Folio's own changelog is on its GitHub.
 
+## [0.7.0-beta.6.8] - 2026-11-29
+
+### Fixed
+- **Quick Toggles starts more reliably:** if Tellerium can't find Wireless debugging by itself it searches on its own, tries your Wi-Fi address too, and lets you type the port. It also tries a second way to start its helper.
+- **Details when it can't start:** the setup screen shows what happened at each step, with Copy details.
+- **Start over:** wipes the pairing and goes back to step 1, for when a setup didn't take.
+
 ## [0.7.0-beta.6.7] - 2026-11-29
 
 ### Fixed
