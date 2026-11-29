@@ -245,7 +245,7 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.LaunchedEffect(regular) { Diagnostics.event(if (regular) getString(R.string.unfolded_layout) else getString(R.string.folded_layout)) }
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
-                    while (true) { kotlinx.coroutines.delay(30_000); Diagnostics.checkpoint(this@MainActivity, visible = true) }
+                    while (true) { kotlinx.coroutines.delay(120_000); Diagnostics.checkpoint(this@MainActivity, visible = true) } // Tellerium: every 2 minutes, not 30 s (fewer flash writes)
                 }
             }
             // Tellerium: Control Center opens on a livelier spring with a little overshoot (HyperOS-like) and closes on a firm one.

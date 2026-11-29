@@ -69,6 +69,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -142,6 +143,14 @@ internal class EverywhereOverlay(private val service: AccessibilityService) {
     /** Whether the app in front has hidden the system bars, watched only while an overlay depends on it. */
     private var fullScreen = false
     private var fullScreenJob: kotlinx.coroutines.Job? = null
+    /** Tellerium: whether the screen is on; the full-screen watch sleeps while it is off. */
+    private val screenOn = MutableStateFlow(service.getSystemService(android.os.PowerManager::class.java)?.isInteractive != false)
+    private val screenReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context, i: android.content.Intent) {
+            screenOn.value = i.action != android.content.Intent.ACTION_SCREEN_OFF
+        }
+    }
+    private val FULL_SCREEN_POLL_MS = 900L
 
     /** What the island would show right now; the window only exists while this is non-null. */
     private val islandContent = MutableStateFlow<IslandContent?>(null)
@@ -153,6 +162,11 @@ internal class EverywhereOverlay(private val service: AccessibilityService) {
 
     fun start() {
         owner.start()
+        runCatching {
+            service.registerReceiver(screenReceiver, android.content.IntentFilter().apply {
+                addAction(android.content.Intent.ACTION_SCREEN_OFF); addAction(android.content.Intent.ACTION_SCREEN_ON)
+            })
+        }
         IslandEvents.acquire(service)
         // The overlay can stay on screen over another app while that app is recorded, with Folio's own window stopped.
         PrivateRecording.load(service)
@@ -186,6 +200,7 @@ internal class EverywhereOverlay(private val service: AccessibilityService) {
 
     fun stop() {
         prefs.unregisterOnSharedPreferenceChangeListener(prefListener)
+        runCatching { service.unregisterReceiver(screenReceiver) }
         scopeJob.cancel()
         fullScreenJob?.cancel(); fullScreenJob = null
         removeHandle(); removeDock(); removeIsland(); removeButtons(); removeShade(); pullStrip.remove(); pullTabs.remove()
@@ -252,9 +267,12 @@ internal class EverywhereOverlay(private val service: AccessibilityService) {
         if (fullScreenJob != null) return
         fullScreenJob = scope.launch {
             while (true) {
+                // Tellerium: nothing to watch with the screen off (music playing keeps the phone awake, and this kept
+                // waking it twice a second); it looks again the moment the screen comes back on.
+                screenOn.first { it }
                 val now = fullScreenNow()
                 if (now != fullScreen) { fullScreen = now; sync() }
-                kotlinx.coroutines.delay(600)
+                kotlinx.coroutines.delay(FULL_SCREEN_POLL_MS)
             }
         }
     }

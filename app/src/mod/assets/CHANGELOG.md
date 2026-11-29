@@ -2,6 +2,19 @@
 
 What's new in each Tellerium build. Tellerium is built on Folio by McCal; Folio's own changelog is on its GitHub.
 
+## [0.7.0-beta.6.13] - 2026-11-29
+
+### Changed
+- **Much easier on the battery, with Battery Saver off too:** music bars, the Control Center wave and the status ring's "searching" and low-battery loops step a dozen times a second instead of at the screen's full 90 or 120 Hz, so the display can drop to its low rate and the phone sleeps between frames, over Home and over other apps. The overlay's full-screen check sleeps while the screen is off (music used to keep it waking the phone twice a second), and Home's crash checkpoint writes every 2 minutes instead of every 30 seconds.
+- **Smoother, more iOS-like motion:** opening an app grows its window out of the icon over about half a second and the app fades and grows in, closing lands softly, and sheets, panels, menus and settles use gentler springs.
+- **The dock steps aside for the App Library:** it fades and slides away as you swipe to the library, which takes its room, and fades back in step with the swipe home.
+- **Updates are credited to qxmcu**, who makes Tellerium (Folio stays credited to McCal in Credits).
+
+### Fixed
+- **Home no longer shifts when the keyboard opens or closes:** swiping up to search left the grid sliding up and back down behind the blur.
+- **Dragging is smoother:** moving an icon or widget no longer redraws all of Home on every finger move, a second finger no longer drops what you're carrying, and a widget picked up mid-press eases back instead of jumping.
+- **Edit buttons line up:** Undo and Redo sit centered under Edit where they wrap, and a button's icon and label no longer touch.
+
 ## [0.7.0-beta.6.12] - 2026-11-29
 
 ### Fixed

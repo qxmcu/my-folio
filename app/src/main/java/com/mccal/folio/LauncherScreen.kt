@@ -583,7 +583,12 @@ fun LauncherScreen(
             setOfNotNull((dragWindowPage - 1).takeIf { it >= -1 }, dragWindowPage)
         } else setOf(dragWindowPage)
     }
-    val rawTarget = if (drag.active) drag.destination(drag.pointer, eligibleDragPages)?.target else null
+    // Tellerium: the finger moves every frame of a drag; read here directly, it recomposed all of Home on each move
+    // (the drag stuttered and the icons under it jumped late). Derived, Home recomposes only when the target changes.
+    val rawTargetState = remember(drag, eligibleDragPages) {
+        derivedStateOf { if (drag.active) drag.destination(drag.pointer, eligibleDragPages)?.target else null }
+    }
+    val rawTarget = rawTargetState.value
     val target = if (rawTarget is DropTarget.Home && drag.source?.target is DropTarget.Widget) {
         val slot = (drag.source!!.target as DropTarget.Widget).index
         model.placement(slot)?.let {
@@ -658,14 +663,19 @@ fun LauncherScreen(
     // folder; its edge or a gap, held a moment, makes room; passing over an app does nothing. Without the pass, any app under
     // the finger means a folder, as before.
     val folderOrRoom = FolioMotion.v2 && folderEditing
-    val heldCenter = if (!folderOrRoom || !drag.active || !drag.moved) null
-        else if (drag.landing.lifted) drag.landing.heldAt(drag.pointer - drag.rootOrigin) + Offset(drag.landing.size / 2f, drag.landing.size / 2f)
-        else drag.pointer - drag.rootOrigin
     val hoverIndex = (insertionTarget as? DropTarget.Home)?.index
     val hoverApp = if (folderOrRoom && hoverIndex != null) folderMergeTarget(drag.source?.appId, hoverIndex) else null
-    val heldOverMiddle = hoverApp != null && FolderOrRoom.inMiddle(heldCenter, IconBounds.of(hoverApp)?.let {
-        androidx.compose.ui.geometry.Rect(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()).translate(-drag.landing.rootInWindow)
-    })
+    // Tellerium: derived from the finger, so only crossing into or out of the middle recomposes Home.
+    val heldOverMiddle by remember(drag, folderOrRoom, hoverApp) {
+        derivedStateOf {
+            val heldCenter = if (!folderOrRoom || !drag.active || !drag.moved) null
+                else if (drag.landing.lifted) drag.landing.heldAt(drag.pointer - drag.rootOrigin) + Offset(drag.landing.size / 2f, drag.landing.size / 2f)
+                else drag.pointer - drag.rootOrigin
+            hoverApp != null && FolderOrRoom.inMiddle(heldCenter, IconBounds.of(hoverApp)?.let {
+                androidx.compose.ui.geometry.Rect(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()).translate(-drag.landing.rootInWindow)
+            })
+        }
+    }
     val middleIndex = hoverIndex.takeIf { heldOverMiddle }
     var armedMerge by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(middleIndex, folderOrRoom) {
@@ -708,9 +718,14 @@ fun LauncherScreen(
         }
     }
     val edgeWidth = with(LocalDensity.current) { 30.dp.toPx() }
-    val edgePointer = widgetSession?.takeIf { it.dragging }?.pointer ?: drag.pointer
     val edgeActive = (drag.active && drag.moved) || widgetSession?.dragging == true
-    val edge = if (!edgeActive) 0 else dragEdgeDirection(edgePointer, drag.rootBounds, edgeWidth)
+    // Tellerium: derived, so the finger moving inside the page doesn't recompose Home; only reaching an edge does.
+    val edge by remember(drag, edgeActive, edgeWidth) {
+        derivedStateOf {
+            val edgePointer = widgetSession?.takeIf { it.dragging }?.pointer ?: drag.pointer
+            if (!edgeActive) 0 else dragEdgeDirection(edgePointer, drag.rootBounds, edgeWidth)
+        }
+    }
     LaunchedEffect(edgeActive, edge) {
         if (edge != 0) while (drag.active || widgetSession?.dragging == true) {
             delay(650)
@@ -882,10 +897,13 @@ fun LauncherScreen(
         RemovedIconsHost(removedIcons)
         // Home never moves for the keyboard: including IME insets here re-measured the whole grid on every
         // frame of the keyboard animation (Spotlight/search jank). Sheets that need it use imePadding themselves.
+        // Tellerium: the system bars and cutout only, never safeDrawing minus the IME. Subtracting the keyboard took the
+        // navigation bar's inset away frame by frame as it rose (and gave it back as it fell), so the grid slid up and
+        // down behind Spotlight's blur each time the keyboard came and went.
         var homeBoxTop by remember { mutableFloatStateOf(0f) }
         val hinge = LocalHinge.current
         BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { homeBoxTop = it.positionInWindow().y }
-            .windowInsetsPadding(WindowInsets.safeDrawing.exclude(WindowInsets.ime).union(rememberHiddenCameraInsets())
+            .windowInsetsPadding(rememberKeyboardSteadyBars().union(rememberHiddenCameraInsets())
             // Short windows run the rail the full height, so keep the upright island's strip clear there. Regular-size
             // windows (unfolded portrait) keep Home centered: the island sits below the status and beside the dock bar.
             .union(rememberSideIslandInsets(state.island && androidx.compose.ui.platform.LocalConfiguration.current.let {
@@ -1167,7 +1185,8 @@ fun LauncherScreen(
                                 // that one pushes the library back as Home returns, and the two stack rather than fight.
                                 .pageEffect(pageEffect, nativePager, physicalPage)
                                 .graphicsLayer { val b = libraryBack; scaleX = 1f - .14f * b; scaleY = scaleX; alpha = 1f - .35f * b; translationX = size.width * .08f * b }
-                                .padding(top = FolioSpace.LARGE.dp, bottom = bottomSpace)
+                                // Tellerium: the dock bar fades away over the library, so the library takes its room too.
+                                .padding(top = FolioSpace.LARGE.dp, bottom = if (geometry.horizontalDock && !homeEdit.active && !drag.active) controlsSpace + FolioSpace.SMALL.dp else bottomSpace)
                                 .padding(libraryEdges(geometry.horizontalDock && !geometry.dockBesideRail && state.verticalStatus, preset.dockWidth, state.leftHanded,
                                     spansWindow = geometry.horizontalDock && !geometry.dockBesideRail)).testTag("library-page"),
                             drag = drag, page = visibleHomePages, onLaunchFrom = onLaunchFrom, onTurnOnWork = { model.turnOnWork(it) }, place = libraryPlace)
@@ -1240,6 +1259,13 @@ fun LauncherScreen(
             val dockAwayForToday by remember(dockStepsAsideForToday, nativePager) {
                 derivedStateOf { dockStepsAsideForToday && nativePager.currentPage + nativePager.currentPageOffsetFraction <= .02f }
             }
+            // Tellerium: the dock fades out as the App Library slides in, so the library has the whole screen, and fades back
+            // in step with the swipe home. Read in the layer (no recomposition per frame); gone only once it is fully faded.
+            val libraryPhysical = firstHome + visibleHomePages
+            val dockFadesForLibrary = !homeEdit.active && !drag.active
+            val dockAwayForLibrary by remember(dockFadesForLibrary, nativePager, libraryPhysical) {
+                derivedStateOf { dockFadesForLibrary && nativePager.currentPage + nativePager.currentPageOffsetFraction >= libraryPhysical - .02f }
+            }
             // Edit mode: a grabber under the Side Bar dock to drag it up or down (#21). Only where the dock follows a saved
             // position rather than the grid, and below the dock so it never takes a drag meant for a dock app.
             if (homeEdit.active && sheet.isEmpty() && !geometry.horizontalDock && !geometry.dockBesideRail && !geometry.splitColumns &&
@@ -1283,7 +1309,7 @@ fun LauncherScreen(
                     }
                 }
             }
-            if (!dockAwayForToday) OwnMethod { Box((if (geometry.horizontalDock) (if (hinge?.active == true && hinge.vertical)
+            if (!dockAwayForToday && !dockAwayForLibrary) OwnMethod { Box((if (geometry.horizontalDock) (if (hinge?.active == true && hinge.vertical)
                     // Half folded like a book: the bar sits centered on the trailing half, off the hinge.
                     Modifier.align(Alignment.BottomEnd).padding(end = ((contentWidth / 2 - dockBarWidthShown) / 2).coerceAtLeast(0.dp))
                 else if (geometry.dockBesideRail)
@@ -1302,6 +1328,18 @@ fun LauncherScreen(
                         val towardToday = (1f - nativePager.currentPage - nativePager.currentPageOffsetFraction).coerceIn(0f, 1f)
                         alpha = 1f - towardToday
                         translationY = towardToday * size.height * .6f
+                    }
+                    if (dockFadesForLibrary) {
+                        // 0 on the last Home page, 1 on the App Library. Eased so the dock is mostly gone by the middle of the swipe.
+                        val raw = (nativePager.currentPage + nativePager.currentPageOffsetFraction - (libraryPhysical - 1)).coerceIn(0f, 1f)
+                        if (raw > 0f) {
+                            val t = (raw * 1.35f).coerceAtMost(1f).let { it * it * (3f - 2f * it) }
+                            alpha *= 1f - t
+                            val s = 1f - .06f * t
+                            scaleX = s; scaleY = s
+                            if (geometry.horizontalDock) translationY += t * size.height * .35f
+                            else translationX += (if (state.leftHanded) -1f else 1f) * t * size.width * .25f
+                        }
                     }
                     // Composite the stationary dock independently of the shared pager layer (not while magnifying: it would clip).
                     compositingStrategy = if (state.dockMagnify) androidx.compose.ui.graphics.CompositingStrategy.Auto
@@ -1558,7 +1596,7 @@ fun LauncherScreen(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpace.SMALL.dp)) {
                                 addPill()
                                 if (stepsBesideEdit) { editPill(); stepPills() }
-                                else Column { editPill(); Row { stepPills() } }
+                                else Column(horizontalAlignment = Alignment.CenterHorizontally) { editPill(); Row(verticalAlignment = Alignment.CenterVertically) { stepPills() } }
                             }
                         }
                         Spacer(Modifier.width(with(density) { (IslandFootprint.rightPx - IslandFootprint.leftPx).toDp() } + gap * 2))
@@ -1568,7 +1606,7 @@ fun LauncherScreen(
                         itemVerticalAlignment = Alignment.CenterVertically) {
                         addPill()
                         if (stepsBesideEdit) { editPill(); stepPills() }
-                        else Column { editPill(); Row { stepPills() } }
+                        else Column(horizontalAlignment = Alignment.CenterHorizontally) { editPill(); Row(verticalAlignment = Alignment.CenterVertically) { stepPills() } }
                         // Unfolded, keep all three together at the top right instead of spread across two pages.
                         if (!geometry.expanded) Spacer(Modifier.weight(1f))
                         donePill()
@@ -2493,6 +2531,27 @@ fun LauncherScreen(
 // tools/check-dex-registers.py fails if any Folio method crosses 256 again.
 @Composable
 private fun BoxScope.OwnMethod(content: @Composable BoxScope.() -> Unit) = content()
+
+/**
+ * Tellerium: Home's system-bar and cutout insets, with the bottom held still while a keyboard is up or moving. Some
+ * phones grow the navigation bar while the keyboard shows (for its back and switch-keyboard buttons), which nudged
+ * the grid up and back down behind Spotlight. The keyboard's start and end heights change once per show or hide, so
+ * this recomposes once, never per frame of the keyboard sliding.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun rememberKeyboardSteadyBars(): WindowInsets {
+    val density = LocalDensity.current
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val keyboard = WindowInsets.imeAnimationTarget.getBottom(density) > 0 || WindowInsets.imeAnimationSource.getBottom(density) > 0
+    val held = remember { intArrayOf(-1) }
+    val bottomNow = bars.getBottom(density)
+    if (!keyboard || held[0] < 0) held[0] = bottomNow
+    val left = bars.getLeft(density, direction); val top = bars.getTop(density); val right = bars.getRight(density, direction)
+    val bottom = held[0]
+    return remember(left, top, right, bottom) { WindowInsets(left, top, right, bottom) }
+}
 
 /**
  * App Library side margins: Home's 16dp, plus room for the Side Bar's status capsule on whichever side it sits. When the

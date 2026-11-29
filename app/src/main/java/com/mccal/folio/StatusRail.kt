@@ -435,8 +435,7 @@ fun StatusRail(
                         // an airplane in Airplane Mode, or a slowly sweeping fan while there's no connection at all.
                         val offline = !status.wifiConnected && cellularVisual !is CellularSignalVisual.Available && !status.airplane
                         // With Reduce Motion, a still fan with a slash instead.
-                        val sweep = if (offline && style.glyph == StatusGlyph.RING && !LocalReduceMotion.current) rememberInfiniteTransition(label = "no connection")
-                            .animateFloat(0f, 1f, infiniteRepeatable(tween(2_400, easing = LinearEasing)), label = "sweep") else null
+                        val sweep = if (offline && style.glyph == StatusGlyph.RING && !LocalReduceMotion.current) rememberLowRateLoop(2_400) else null
                         Canvas(Modifier.fillMaxSize()) {
                             val w = size.width
                             val center = Offset(w / 2, w / 2)
@@ -492,8 +491,7 @@ fun StatusRail(
                         val arcColor by animateColorAsState(batteryColor,
                             if (still) snap() else tween(FolioMotion.GAUGE_MS), label = "gauge color") // english-only
                         val searching = !status.wifiConnected && cellularVisual !is CellularSignalVisual.Available && !status.airplane
-                        val sweep = if (searching && !still) rememberInfiniteTransition(label = "no connection") // english-only
-                            .animateFloat(0f, 1f, infiniteRepeatable(tween(2_400, easing = LinearEasing)), label = "sweep") else null // english-only
+                        val sweep = if (searching && !still) rememberLowRateLoop(2_400) else null // Tellerium: low-rate loop (ModBattery)
                         Canvas(Modifier.fillMaxSize()) {
                             val w = size.width
                             val center = Offset(w / 2, w * ringCenter)
@@ -770,8 +768,8 @@ private class RingMotion(val breath: State<Float>?, val drift: State<Float>?)
 
 @Composable
 private fun rememberRingMotion(charging: Boolean, level: Int?, still: Boolean): RingMotion {
-    val breath = if (!charging && (level ?: 100) < 10 && !still) rememberInfiniteTransition(label = "low breath")
-        .animateFloat(.5f, 1f, infiniteRepeatable(tween(1_600, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "breath") else null // english-only
+    val breath = if (!charging && (level ?: 100) < 10 && !still) rememberLowRateLoop(1_600, fps = 10, reverse = true)
+        .let { t -> remember(t) { androidx.compose.runtime.derivedStateOf { .5f + .5f * androidx.compose.animation.core.FastOutSlowInEasing.transform(t.value) } } } else null // Tellerium: low battery, so a low-rate breath
     val drift = if (charging && !still) rememberInfiniteTransition(label = "charge drift")
         .animateFloat(0f, 1f, infiniteRepeatable(tween(5_000, easing = LinearEasing)), label = "drift") else null // english-only
     return RingMotion(breath, drift)

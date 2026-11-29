@@ -2730,8 +2730,8 @@ private fun EmptyMusicPoster(label: String) {
 private fun MusicWave(animate: Boolean, accent: Color) {
     val bars = remember { List(24) { i -> (.3 + .7 * kotlin.math.abs(kotlin.math.sin(i * .7)) * kotlin.math.abs(kotlin.math.cos(i * .23))).toFloat() } }
     // Nothing runs while it is still (paused, or Reduce Motion): no transition is created, so no frames are spent on it.
-    val phase = if (animate) rememberInfiniteTransition(label = "music wave")
-        .animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "phase").value else 0f
+    // Tellerium: a low-rate loop (ModBattery) instead of one frame per vsync.
+    val phase = if (animate) rememberLowRateLoop(1400).value else 0f
     Row(Modifier.fillMaxWidth(.7f).height(22.dp).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
         bars.forEachIndexed { i, base ->
             val wobble = if (animate) (kotlin.math.sin((phase * 2 * Math.PI).toFloat() + i).let { (it + 1f) / 2f }) else 0f

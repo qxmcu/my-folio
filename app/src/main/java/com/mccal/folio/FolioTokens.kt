@@ -295,7 +295,7 @@ internal object FolioMotion {
     const val GAUGE_MS = 650
 
     /** Sheets and panels settling into place. */
-    val Settle = .86f to 420f
+    val Settle = .88f to 320f // Tellerium: softer, iOS-like (was .86 to 420)
     /** Quick responses to a touch (buttons, toggles, closing). */
     val Quick = .8f to 700f
     /** A level moving to a new reading (the battery ring): no bounce, unhurried, and it retargets smoothly when readings arrive close together. */
@@ -303,7 +303,7 @@ internal object FolioMotion {
     /** Firm, no-bounce snaps (dismissals). */
     val Firm = 1f to 700f
     /** A panel, island or overlay appearing or resizing: a little overshoot, unhurried. */
-    val Appear = .78f to 400f
+    val Appear = .8f to 320f // Tellerium (was .78 to 400)
     /** Small controls answering a finger (switch thumbs, segments, a pressed card, a released pull): quick and a touch bouncy. */
     val Control = .75f to 1500f
     /** A value following another with no overshoot (gauges, progress). */
@@ -312,11 +312,11 @@ internal object FolioMotion {
     // The 0.6.9 motion pass (docs/research-motion-0-6-9.md). Damping never goes below 0.7: that is about 4.6% overshoot,
     // the most a settle that starts with the finger's speed should have, and Apple calls more than that exaggerated.
     /** Full pages and panels sliding in from an edge: soft, no visible overshoot, about 0.32 s. */
-    val Sheet = .9f to 380f
+    val Sheet = .92f to 280f // Tellerium: about 0.42 s, like an iOS sheet (was .9 to 380)
     /** Menus opening from the pressed object: a hint of life, about 0.25 s. Close them on [Firm]. */
-    val Menu = .78f to 650f
+    val Menu = .8f to 500f // Tellerium (was .78 to 650)
     /** A settle that starts with the finger's speed (a flick, a drop): visibly passes the line and eases back. Never for a tap. */
-    val Bounce = .7f to 480f
+    val Bounce = .74f to 380f // Tellerium (was .7 to 480)
 
     /**
      * True while the 0.6.9 motion pass is on for this phone. It follows [FeatureGate.MOTION_V2] when the app starts, and

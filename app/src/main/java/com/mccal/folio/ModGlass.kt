@@ -199,9 +199,12 @@ internal fun Modifier.liquidPress(source: InteractionSource, depth: Float = .93f
  * it, so a touch still reaches the widget, and gives the same soft squish while a finger is down. A finger that starts
  * moving (a swipe) lets the surface spring back and lean a little the way the finger goes, then settle on release.
  */
-internal fun Modifier.liquidTouch(depth: Float = .97f, lean: Float = 6f): Modifier = composed {
+internal fun Modifier.liquidTouch(depth: Float = .97f, lean: Float = 6f, enabled: Boolean = true): Modifier = composed {
     val reduce = modStill()
     if (reduce) return@composed this
+    // Tellerium: switched off by a flag rather than by leaving the chain, so a widget picked up mid-press eases back to
+    // rest instead of snapping (and its hosted view isn't re-laid out by a changed modifier chain).
+    val on = androidx.compose.runtime.rememberUpdatedState(enabled)
     val scale = remember { Animatable(1f) }
     // Lean is plain state while the finger moves (no coroutine per move event) and springs home on release.
     val shiftX = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
@@ -216,6 +219,7 @@ internal fun Modifier.liquidTouch(depth: Float = .97f, lean: Float = 6f): Modifi
                 while (true) {
                     val down = awaitPointerEvent(PointerEventPass.Initial)
                     val first = down.changes.firstOrNull { it.pressed && !it.previousPressed } ?: continue
+                    if (!on.value) continue
                     val start = first.position
                     settle?.cancel()
                     settle = launch { scale.animateTo(depth, press) }
@@ -226,6 +230,8 @@ internal fun Modifier.liquidTouch(depth: Float = .97f, lean: Float = 6f): Modifi
                         val ev = awaitPointerEvent(PointerEventPass.Initial)
                         val ch = ev.changes.firstOrNull { it.id == first.id } ?: break
                         if (!ch.pressed) break
+                        // Picked up (a drag or edit started under the finger): let go and stop following it.
+                        if (!on.value) break
                         val dx = ch.position.x - start.x; val dy = ch.position.y - start.y
                         // A finger that travels is a scroll or a swipe, not a press: let go of the squish at once so lists
                         // and pages move cleanly instead of carrying a pressed item along.

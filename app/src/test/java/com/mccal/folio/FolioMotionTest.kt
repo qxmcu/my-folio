@@ -16,9 +16,10 @@ class FolioMotionTest {
         if (damping >= 1f) 0.0 else 100 * exp(-PI * damping / sqrt(1.0 - damping * damping))
 
     @Test fun `the proposed springs are the ones that were shown and agreed`() {
-        assertEquals(.9f to 380f, FolioMotion.Sheet)
-        assertEquals(.78f to 650f, FolioMotion.Menu)
-        assertEquals(.7f to 480f, FolioMotion.Bounce)
+        // Tellerium: softer than Folio's, closer to iOS's springs.
+        assertEquals(.92f to 280f, FolioMotion.Sheet)
+        assertEquals(.8f to 500f, FolioMotion.Menu)
+        assertEquals(.74f to 380f, FolioMotion.Bounce)
     }
 
     @Test fun `no spring is livelier than the overshoot rule allows`() {

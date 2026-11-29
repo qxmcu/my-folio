@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="shade_service_description">Opens the system notification and Quick Settings shades from Home gestures. Only if you turn those features on does it show Tellerium\'s dock handle and Dynamic Island over other apps. When you tap Wi-Fi, mobile data or airplane mode in Tellerium\'s Control Center without Shizuku, it reads the system Quick Settings panel once to press that tile, and nothing else. If Tellerium\'s panels blur what is behind them, it takes one screenshot for that blur, shrunk in memory, never saved or sent.</string>
+    <!-- Tellerium: who publishes Tellerium's updates (Software Update's card). Folio itself stays credited to McCal in Credits. -->
+    <string name="mccal_codes" translatable="false">qxmcu</string>
 </resources>

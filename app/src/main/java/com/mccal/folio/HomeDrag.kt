@@ -223,7 +223,11 @@ internal fun Modifier.homeDragInput(
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     val change = event.changes.firstOrNull { it.id == down.id }
-                    val ending = dragEnding(change, event.changes.any { it.id != down.id && it.pressed })
+                    // Tellerium: a second finger (a palm, a thumb resting on the edge) no longer drops the carried icon or
+                    // widget back where it came from. Its touches are swallowed for as long as the drag lasts, so they
+                    // can't open an app underneath either; only the carrying finger ends the drag.
+                    event.changes.forEach { if (it.id != down.id) it.consume() }
+                    val ending = dragEnding(change, false)
                     if (ending == true) {
                         event.changes.forEach { it.consume() }
                         finish(true)

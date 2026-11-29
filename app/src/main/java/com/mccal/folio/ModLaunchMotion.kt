@@ -79,8 +79,8 @@ internal object ModLaunch {
         phase = Phase.OPENING
         launches++
         // If Home is not drawing (it should be), the app still starts.
-        main.removeCallbacks(fallback); main.postDelayed(fallback, 220)
-        main.removeCallbacks(stuck); main.postDelayed(stuck, 1500)
+        main.removeCallbacks(fallback); main.postDelayed(fallback, 300)
+        main.removeCallbacks(stuck); main.postDelayed(stuck, 1800)
         return true
     }
 
@@ -130,13 +130,14 @@ internal fun Modifier.modLaunchMotion(): Modifier {
                 p.snapTo(0f)
                 kotlinx.coroutines.coroutineScope {
                     // Start the app a third of the way in, so it is drawing by the time the window is full.
-                    launch { snapshotFlow { p.value }.first { it >= .35f }; ModLaunch.startPending() }
-                    p.animateTo(1f, FolioMotion.spring(1f to 360f))
+                    launch { snapshotFlow { p.value }.first { it >= .3f }; ModLaunch.startPending() }
+                    // Tellerium: an unhurried, iOS-like zoom (about half a second) instead of a snap.
+                    p.animateTo(1f, FolioMotion.spring(.94f to 170f))
                 }
             }
             ModLaunch.Phase.CLOSING -> {
                 if (p.value < .5f) p.snapTo(1f)
-                p.animateTo(0f, FolioMotion.spring(.65f to 420f)) // a landing with a little give, like HyperOS
+                p.animateTo(0f, FolioMotion.spring(.82f to 260f)) // Tellerium: a soft landing with a hint of give, like iOS
                 ModLaunch.settled()
             }
             ModLaunch.Phase.IDLE -> if (p.value != 0f) p.snapTo(0f)
