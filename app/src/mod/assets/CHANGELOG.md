@@ -16,6 +16,14 @@ What's new in each Tellerium build. Tellerium is built on Folio by McCal; Folio'
 - **Control Center's progress line glides** with the song instead of stepping once a second, springs to a new place after a seek, and swells under your finger while you scrub.
 - **Settings feels like iOS:** pages push in from the right and slide back on Back, and a row's icon gives under your finger.
 
+### Also new since 0.7.0-beta.6.12 (from 6.13)
+- **Much easier on the battery, Battery Saver or not:** looping animations step a dozen times a second instead of at 120 Hz, the overlay stops checking with the screen off, and fewer writes in the background.
+- **Home stays still when the keyboard opens or closes** for search.
+- **The dock fades away for the App Library**, which takes its room, and fades back as you swipe home.
+- **Smoother dragging** of icons and widgets; a second finger no longer drops what you carry.
+- **Softer, more iOS-like motion**, including a slower app-open zoom.
+- **Updates are credited to qxmcu.**
+
 ## [0.7.0-beta.6.13] - 2026-11-29
 
 ### Changed

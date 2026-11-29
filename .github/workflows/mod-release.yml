@@ -52,5 +52,13 @@ jobs:
           mkdir dist && cp app/build/outputs/apk/release/app-release.apk "dist/TelleriumLauncher-$version.apk"
           (cd dist && sha256sum "TelleriumLauncher-$version.apk" > SHA256SUMS.txt)
           if gh release view "v$version" > /dev/null 2>&1; then gh release upload "v$version" dist/* --clobber; exit 0; fi
-          gh release create "v$version" dist/* --target "$GITHUB_SHA" --title "Tellerium Launcher $version" \
-            --notes "Tellerium Launcher $version, built on official Folio $base. SHA-256: $(cut -d' ' -f1 dist/SHA256SUMS.txt)"
+          # The notes are this version's section of Tellerium's own changelog, under the install line and the checksum.
+          sum=$(cut -d' ' -f1 dist/SHA256SUMS.txt)
+          {
+            echo "**Tellerium Launcher $version**, built on official Folio $base. Installs over earlier builds and keeps your setup, or update in Settings › General › Software Update."
+            echo
+            echo "**SHA-256** \`$sum\`  TelleriumLauncher-$version.apk"
+            echo
+            awk -v v="## [$version]" 'index($0, v) == 1 { on = 1; next } on && /^## \[/ { exit } on' app/src/mod/assets/CHANGELOG.md
+          } > dist-notes.md
+          gh release create "v$version" dist/* --target "$GITHUB_SHA" --title "Tellerium Launcher $version" --notes-file dist-notes.md --latest
