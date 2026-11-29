@@ -2984,4 +2984,19 @@
     <string name="mod_style_code_failed">That didn\'t work. Nothing was changed.</string>
     <string name="mod_style_code_not_valid">This isn\'t a Tellerium style code.</string>
     <string name="mod_style_code_too_large">This code is too long to be a style code.</string>
+    <!-- Tellerium: App Library dock -->
+    <string name="mod_library_folders">Folders</string>
+    <string name="mod_library_apps">Apps</string>
+    <string name="mod_library_list">List</string>
+    <string name="mod_library_folders_view">Folders</string>
+    <string name="mod_library_reset">Reset</string>
+    <string name="mod_library_arrange_folders">Arrange Folders</string>
+    <string name="mod_library_arrange_apps">Arrange Apps</string>
+    <string name="mod_library_dock">Library Dock</string>
+    <string name="mod_library_dock_note">On the App Library, a dock with Search, Folders (arrange the folders), Apps (arrange the apps in a folder) and List takes the place of the Home dock.</string>
+    <string name="mod_library_hide_pill">Hide Status Pill in App Library</string>
+    <plurals name="mod_library_app_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
 </resources>

@@ -64,9 +64,9 @@ internal fun ModStyleCodeCard(model: LauncherModel) {
             title = { Text(stringResource(R.string.mod_style_code_yours)) },
             text = {
                 Column {
-                    Text(stringResource(if (includeLayout) R.string.mod_style_code_has_layout else R.string.mod_style_code_style_only), fontSize = 13.sp)
+                    Text(stringResource(if (includeLayout) R.string.mod_style_code_has_layout else R.string.mod_style_code_style_only), fontSize = FolioType.FOOTNOTE.sp)
                     SelectionContainer(Modifier.padding(top = 8.dp).heightIn(max = 160.dp).verticalScroll(rememberScrollState())) {
-                        Text(code, fontFamily = FontFamily.Monospace, fontSize = 11.sp, maxLines = 12, overflow = TextOverflow.Ellipsis)
+                        Text(code, fontFamily = FontFamily.Monospace, fontSize = FolioType.CAPTION.sp, maxLines = 12, overflow = TextOverflow.Ellipsis)
                     }
                 }
             },
@@ -117,14 +117,14 @@ private fun StyleCodePasteDialog(onDismiss: () -> Unit, onApply: (ModStyleCode.P
             Column {
                 OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().heightIn(max = 140.dp),
                     placeholder = { Text(stringResource(R.string.mod_style_code_paste_hint)) },
-                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp))
+                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = FolioType.CAPTION.sp))
                 val note = when (read) {
                     null -> null
                     is ModStyleCode.Read.Ok -> if (read.payload.layout != null) stringResource(R.string.mod_style_code_has_layout) else stringResource(R.string.mod_style_code_style_only)
                     ModStyleCode.Read.TooLarge -> stringResource(R.string.mod_style_code_too_large)
                     else -> stringResource(R.string.mod_style_code_not_valid)
                 }
-                note?.let { Text(it, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
+                note?.let { Text(it, fontSize = FolioType.FOOTNOTE.sp, modifier = Modifier.padding(top = 8.dp)) }
                 if (payload?.layout != null) SettingsSwitch(stringResource(R.string.mod_style_code_apply_layout), moveApps, { moveApps = it }, "style-code-apply-layout")
             }
         },

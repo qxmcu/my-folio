@@ -117,6 +117,7 @@ class MainActivity : ComponentActivity() {
         // (around the wallpaper), as a dark-edged card when Home is dragged into it.
         if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         ModPower.watch(this) // Tellerium: Battery Saver turns the mod's extra motion off
+        ModLibrary.load(this) // Tellerium: the App Library's dock and orders
         ModShell.syncComponents(this)
         FolioMotion.initialize(this)
         setupExperience = SetupExperience(this)

@@ -2004,18 +2004,42 @@ private fun MediaScrubber(media: IslandActivity.Media, accent: Color?) {
     }
     val swell by androidx.compose.animation.core.animateFloatAsState(if (scrub != null) 1f else 0f, FolioMotion.spring(FolioMotion.Control), label = "scrub swell")
     val fill = accent ?: Color.White
+    // Tellerium: the played part is a moving wave while the song plays; it calms to a line on pause, while scrubbing,
+    // and with Reduce Motion. 30 fps, and only while Control Center is open and the music plays.
+    val waving = playing && !reduce && scrub == null
+    val waveLoop = if (waving) rememberLowRateLoop(1_400, fps = 30) else null
+    val waveHeight by androidx.compose.animation.core.animateFloatAsState(if (waving) 1f else 0f, FolioMotion.spring(FolioMotion.Sheet), label = "progress wave")
     // The line and the times under it are one place to tap or drag, so the touch area is more than the 3 dp the line is drawn with.
     Column(Modifier.padding(top = 3.dp).mediaSeekable(media, duration) { scrub = it }) {
-        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(8.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(12.dp)) {
             val thick = (3.dp.toPx() + 3.dp.toPx() * swell)
             val y = size.height / 2f
             val f = fraction.value.coerceIn(0f, 1f)
             val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
             val start = if (rtl) size.width else 0f
             val end = if (rtl) size.width * (1f - f) else size.width * f
-            drawLine(Color.White.copy(alpha = .22f), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), thick, androidx.compose.ui.graphics.StrokeCap.Round)
+            // What is left of the track, from the head on (under a wave a full-width line would show through).
+            drawLine(Color.White.copy(alpha = .22f), androidx.compose.ui.geometry.Offset(end, y), androidx.compose.ui.geometry.Offset(if (rtl) 0f else size.width, y), thick, androidx.compose.ui.graphics.StrokeCap.Round)
             if (f > 0f) {
-                drawLine(fill, androidx.compose.ui.geometry.Offset(start, y), androidx.compose.ui.geometry.Offset(end, y), thick, androidx.compose.ui.graphics.StrokeCap.Round)
+                val amp = 3.dp.toPx() * waveHeight
+                if (amp < .3f) drawLine(fill, androidx.compose.ui.geometry.Offset(start, y), androidx.compose.ui.geometry.Offset(end, y), thick, androidx.compose.ui.graphics.StrokeCap.Round)
+                else {
+                    val wavelength = 22.dp.toPx()
+                    val shift = (waveLoop?.value ?: 0f) * wavelength
+                    val taper = 10.dp.toPx() // the wave settles into the head, so the dot sits on the line
+                    val wave = androidx.compose.ui.graphics.Path()
+                    val from = minOf(start, end); val to = maxOf(start, end)
+                    var x = from
+                    while (true) {
+                        val toHead = kotlin.math.abs(end - x)
+                        val a = amp * (toHead / taper).coerceAtMost(1f)
+                        val yy = y + a * kotlin.math.sin(((x + (if (rtl) shift else -shift)) / wavelength) * 2f * Math.PI.toFloat())
+                        if (x == from) wave.moveTo(x, yy) else wave.lineTo(x, yy)
+                        if (x >= to) break
+                        x = minOf(to, x + 2f)
+                    }
+                    drawPath(wave, fill, style = androidx.compose.ui.graphics.drawscope.Stroke(thick, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                }
                 // A soft glow at the head, brighter while playing.
                 drawCircle(fill.copy(alpha = if (playing) .35f else .18f), thick * 1.6f, androidx.compose.ui.geometry.Offset(end, y))
             }

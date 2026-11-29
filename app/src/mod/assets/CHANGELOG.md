@@ -2,6 +2,17 @@
 
 What's new in each Tellerium build. Tellerium is built on Folio by McCal; Folio's own changelog is on its GitHub.
 
+## [0.7.0-beta.6.15] - 2026-11-29
+
+### Added
+- **A dock for the App Library:** swipe to the App Library and a glass dock takes the Home dock's place, with Search, Folders (put the library's folders in your order), Apps (put the apps inside a folder in your order) and List (switch between folders and the A to Z list). Reset goes back to the automatic order. Turn it off in Settings › Search & App Library › Library Dock.
+- **Hide Status Pill in App Library** (Settings › Search & App Library): the pill slides away on the App Library, the library widens into its room, and the library dock moves to the middle.
+- **The pill's waveform wears the cover's colors:** its bars take the song's colors from the album art, drifting across as it plays and easing to the next song's.
+- **A moving wave in Control Center's progress line:** the played part ripples while the song plays and settles to a line on pause.
+
+### Fixed
+- **Next and previous work again** in Control Center and the pill (play and pause keep working).
+
 ## [0.7.0-beta.6.14] - 2026-11-29
 
 ### Added

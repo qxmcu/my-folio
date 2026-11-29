@@ -26,6 +26,8 @@ glass and motion on top and fixes the things that bugged me.
   Hold a tile for networks and SIMs.
 - **A little music player in the pill.** Swipe the pill to Now Playing for the cover over a blurred backdrop, a
   waveform that moves with the music, and stacked previous / play / next.
+- **A dock for the App Library.** Search, arrange the library's folders and the apps in them, and switch to the A–Z list;
+  the status pill can step aside there too. Both are in Settings › Search & App Library.
 - **Style codes.** Settings › General › Backup › Style Code turns your whole look (and, if you like, where your apps
   sit) into one line you can share. Paste someone's code to get their setup; Undo puts yours back.
 - **Easy on the battery.** Little looping animations step a dozen times a second instead of at 120 Hz, nothing polls

@@ -2909,4 +2909,18 @@
     <string name="mod_style_code_failed">操作未成功，没有任何更改。</string>
     <string name="mod_style_code_not_valid">这不是 Tellerium 样式代码。</string>
     <string name="mod_style_code_too_large">此代码太长，不是样式代码。</string>
+    <!-- Tellerium: App Library dock -->
+    <string name="mod_library_folders">文件夹</string>
+    <string name="mod_library_apps">应用</string>
+    <string name="mod_library_list">列表</string>
+    <string name="mod_library_folders_view">文件夹</string>
+    <string name="mod_library_reset">重置</string>
+    <string name="mod_library_arrange_folders">排列文件夹</string>
+    <string name="mod_library_arrange_apps">排列应用</string>
+    <string name="mod_library_dock">资源库程序坞</string>
+    <string name="mod_library_dock_note">在 App 资源库中，带有搜索、文件夹（排列文件夹）、应用（排列文件夹中的应用）和列表的程序坞会替代主屏幕程序坞。</string>
+    <string name="mod_library_hide_pill">在 App 资源库中隐藏状态胶囊</string>
+    <plurals name="mod_library_app_count">
+        <item quantity="other">%d 个应用</item>
+    </plurals>
 </resources>

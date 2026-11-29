@@ -583,11 +583,16 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                     }
                     if (page == CustomizationPage.SEARCH) SettingsCard(stringResource(R.string.app_library)) {
                         SettingsSwitch(stringResource(R.string.group_apps_into_categories), state.libraryCategories, model::setLibraryCategories, "library-categories-switch")
+                        // Tellerium: the App Library's dock and the status pill there (ModLibrary).
+                        val libraryContext = androidx.compose.ui.platform.LocalContext.current
+                        SettingsSwitch(stringResource(R.string.mod_library_dock), ModLibrary.dockOn, { ModLibrary.setDockOn(libraryContext, it) }, "library-dock-switch")
+                        if (state.verticalStatus) SettingsSwitch(stringResource(R.string.mod_library_hide_pill), ModLibrary.hidePill, { ModLibrary.setHidePill(libraryContext, it) }, "library-hide-pill-switch")
                         if (state.profiles.any { it.isWork }) SettingsSwitch(stringResource(R.string.work_apps), state.libraryWork, model::setLibraryWork, "library-work-switch")
                         HiddenAppsRow(state, model)
                         SettingsSwitch(stringResource(R.string.add_new_apps_to_home_screen), state.addNewAppsToHome, model::setAddNewAppsToHome, "add-new-apps-switch")
                         CardNote(stringResource(R.string.off_new_downloads_go_to_the_app_library))
                     }
+                    if (page == CustomizationPage.SEARCH && ModLibrary.dockOn) CardNote(stringResource(R.string.mod_library_dock_note), Modifier.padding(horizontal = FolioSpace.TINY.dp))
                     if (page == CustomizationPage.SEARCH) SettingsCard(stringResource(R.string.search)) {
                         // One choice instead of a switch: what sits above the dock at rest. Nothing is still in beta.
                         val nothingOpen = rememberGateOpen(FeatureGate.HOME_STRIP_NOTHING)
@@ -1677,6 +1682,8 @@ internal val SettingsRows: List<Pair<Int, CustomizationPage>> = listOf(
     R.string.touch_and_hold to CustomizationPage.GESTURES,
     R.string.add_new_apps_to_home_screen to CustomizationPage.SEARCH,
     R.string.group_apps_into_categories to CustomizationPage.SEARCH,
+    R.string.mod_library_dock to CustomizationPage.SEARCH,
+    R.string.mod_library_hide_pill to CustomizationPage.SEARCH,
     R.string.message_contacts_with to CustomizationPage.SEARCH,
     R.string.home_strip to CustomizationPage.SEARCH,
     R.string.stronger_rings to CustomizationPage.STATUS,

@@ -70,6 +70,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
@@ -1018,6 +1019,9 @@ fun LauncherScreen(
             // Mod: how far the single-page pager reaches on under the rail (see pagerModifier).
             val railBleed = if (geometry.expanded) 0.dp else (maxWidth - pagerWidth).coerceAtLeast(0.dp)
             val railBleedPx = with(density) { railBleed.toPx() }
+            // Tellerium: the App Library widens into the status rail's room when the pill steps aside there (ModLibrary).
+            val libraryWiden = rememberLibraryWiden(ModLibrary.hidePill && state.verticalStatus && !geometry.horizontalDock &&
+                !homeEdit.active && !drag.active && sheet.isEmpty() && pager.settledPage == visibleHomePages)
             // DUO_PANE_GAP: flat, the left page sits closer to the right one so the two halves read as one Home; partly folded
             // (a vertical book hinge that is active), it springs back to the middle of the left half to clear the crease.
             val duoPaneGap = state.unfoldedSeamlessGap
@@ -1185,8 +1189,19 @@ fun LauncherScreen(
                                 // that one pushes the library back as Home returns, and the two stack rather than fight.
                                 .pageEffect(pageEffect, nativePager, physicalPage)
                                 .graphicsLayer { val b = libraryBack; scaleX = 1f - .14f * b; scaleY = scaleX; alpha = 1f - .35f * b; translationX = size.width * .08f * b }
-                                // Tellerium: the dock bar fades away over the library, so the library takes its room too.
-                                .padding(top = FolioSpace.LARGE.dp, bottom = if (geometry.horizontalDock && !homeEdit.active && !drag.active) controlsSpace + FolioSpace.SMALL.dp else bottomSpace)
+                                // Tellerium: with the status pill hidden here, the library widens into the rail's room once it is in place.
+                                .layout { measurable, constraints ->
+                                    val extra = (libraryWiden * railBleedPx).roundToInt()
+                                    val placeable = measurable.measure(if (extra > 0 && constraints.hasBoundedWidth)
+                                        constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra) else constraints)
+                                    layout((placeable.width - extra).coerceIn(constraints.minWidth, constraints.maxWidth), placeable.height) {
+                                        placeable.place(if (state.leftHanded) -extra else 0, 0)
+                                    }
+                                }
+                                // Tellerium: the dock bar fades away over the library, so the library takes its room too; the library
+                                // dock, when on, keeps its own room at the bottom.
+                                .padding(top = FolioSpace.LARGE.dp, bottom = (if (geometry.horizontalDock && !homeEdit.active && !drag.active) controlsSpace + FolioSpace.SMALL.dp else bottomSpace) +
+                                    (if (ModLibrary.dockOn && !homeEdit.active && !drag.active) LIBRARY_DOCK_ROOM else 0.dp))
                                 .padding(libraryEdges(geometry.horizontalDock && !geometry.dockBesideRail && state.verticalStatus, preset.dockWidth, state.leftHanded,
                                     spansWindow = geometry.horizontalDock && !geometry.dockBesideRail)).testTag("library-page"),
                             drag = drag, page = visibleHomePages, onLaunchFrom = onLaunchFrom, onTurnOnWork = { model.turnOnWork(it) }, place = libraryPlace)
@@ -1218,8 +1233,23 @@ fun LauncherScreen(
                     }
                 }
             } }
-            if (state.verticalStatus) StatusRail(deviceStatus,
+            // Tellerium: with Hide Status Pill in App Library on, the pill fades and slides off as the library comes in, and is
+            // gone (taking no touches) once the library is in place; its last height is kept, so nothing moves on the way back.
+            val pillSteps = ModLibrary.hidePill && !homeEdit.active && !drag.active && sheet.isEmpty()
+            val libraryPageAt = firstHome + visibleHomePages
+            val pillGone by remember(pillSteps, nativePager, libraryPageAt) {
+                derivedStateOf { pillSteps && nativePager.currentPage + nativePager.currentPageOffsetFraction >= libraryPageAt - .02f }
+            }
+            if (state.verticalStatus && !pillGone) StatusRail(deviceStatus,
                 Modifier.align(railTop(state.leftHanded)).railEdge(state.leftHanded, 12.dp + caseFitInset).offset(y = statusTopShown.dp)
+                    .graphicsLayer {
+                        if (pillSteps) {
+                            val t = libraryProgress(nativePager.currentPage, nativePager.currentPageOffsetFraction, libraryPageAt)
+                            alpha = 1f - t
+                            translationX = (if (state.leftHanded) -1f else 1f) * t * size.width * .35f
+                            val s = 1f - .06f * t; scaleX = s; scaleY = s
+                        }
+                    }
                     .width(preset.dockWidth.dp).onSizeChanged {
                         // The whole rail, location slot included: the dock goes below all of it.
                         statusHeight = with(density) { it.height.toDp().value }
@@ -1307,6 +1337,22 @@ fun LauncherScreen(
                     Box(Modifier.size(width = 56.dp, height = 28.dp).background(Glass.copy(alpha = .9f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.UnfoldMore, null, tint = Color.White, modifier = Modifier.size(20.dp))
                     }
+                }
+            }
+            // Tellerium: the App Library's own dock (ModLibrary), in where the Home dock steps out. It sits centred under the
+            // library, and re-centres across the whole width as the library widens when the status pill steps aside.
+            val libraryDockWanted = ModLibrary.dockOn && !homeEdit.active && !drag.active && sheet.isEmpty()
+            val libraryDockShown by remember(libraryDockWanted, nativePager, libraryPhysical) {
+                derivedStateOf { libraryDockWanted && nativePager.currentPage + nativePager.currentPageOffsetFraction > libraryPhysical - 1 + .02f }
+            }
+            val libraryDockRegion = if (geometry.horizontalDock || !state.verticalStatus) contentWidth else pagerWidth + (contentWidth - pagerWidth) * libraryWiden
+            if (libraryDockShown) OwnMethod {
+                val regionWidth = libraryDockRegion
+                Box(Modifier.align(if (state.leftHanded) Alignment.BottomEnd else Alignment.BottomStart).width(regionWidth)
+                    .padding(bottom = controlsSpace + FolioSpace.SMALL.dp + caseFitInset), contentAlignment = Alignment.BottomCenter) {
+                    LibraryDockBar(visible = { libraryProgress(nativePager.currentPage, nativePager.currentPageOffsetFraction, libraryPhysical) },
+                        categoriesOn = state.libraryCategories, onSearch = { librarySearchFocusRequests.intValue++ },
+                        onToggleView = { model.setLibraryCategories(!state.libraryCategories) })
                 }
             }
             if (!dockAwayForToday && !dockAwayForLibrary) OwnMethod { Box((if (geometry.horizontalDock) (if (hinge?.active == true && hinge.vertical)
@@ -2601,3 +2647,6 @@ internal fun DamagedLayoutDialog(newerFolio: Boolean, onRestore: () -> Unit, onN
             if (!newerFolio) TextButton(onClick = onStartFresh) { Text(stringResource(R.string.start_fresh), color = FolioColors.Red) }
         } })
 }
+
+/** Tellerium: the room the App Library keeps at its bottom for the library dock. */
+private val LIBRARY_DOCK_ROOM = 76.dp

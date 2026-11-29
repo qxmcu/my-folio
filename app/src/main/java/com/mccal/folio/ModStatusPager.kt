@@ -212,7 +212,7 @@ private fun MediaPage(media: IslandActivity.Media, ink: Color, detailSize: TextU
                         overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
             }
-            Waveform(playing && active, ink, Modifier.fillMaxWidth(.86f).height(26.dp))
+            Waveform(playing && active, rememberArtColors(media.art, ink), Modifier.fillMaxWidth(.86f).height(26.dp))
             if (media.canSkipPrevious) PillButton(Icons.Rounded.SkipPrevious, androidx.compose.ui.res.stringResource(R.string.previous), ink, 30.dp) {
                 ModMedia.send(context, media, ModMedia.Action.PREVIOUS)
             }
@@ -230,7 +230,7 @@ private fun MediaPage(media: IslandActivity.Media, ink: Color, detailSize: TextU
  * 30 fps only while the page is showing and playing; still, nothing runs.
  */
 @Composable
-private fun Waveform(moving: Boolean, ink: Color, modifier: Modifier) {
+private fun Waveform(moving: Boolean, colors: List<Color>, modifier: Modifier) {
     val reduce = LocalReduceMotion.current
     val loop = if (moving && !reduce && !ModPower.saving) rememberLowRateLoop(6_000, fps = 30) else null
     val energy by animateFloatAsState(if (moving) 1f else 0f, FolioMotion.spring(FolioMotion.Sheet), label = "wave energy")
@@ -239,6 +239,10 @@ private fun Waveform(moving: Boolean, ink: Color, modifier: Modifier) {
         val t = (loop?.value ?: 0f) * 2f * Math.PI.toFloat()
         val gap = size.width / bars
         val stroke = gap * .42f
+        val drift = (loop?.value ?: 0f) * size.width * 2f
+        val brush = androidx.compose.ui.graphics.Brush.linearGradient(colors + colors.first(),
+            start = androidx.compose.ui.geometry.Offset(drift - size.width, 0f), end = androidx.compose.ui.geometry.Offset(drift, size.height),
+            tileMode = androidx.compose.ui.graphics.TileMode.Mirror)
         for (i in 0 until bars) {
             val centre = 1f - abs(i - (bars - 1) / 2f) / ((bars - 1) / 2f) // 1 in the middle, 0 at the ends
             val shape = .35f + .65f * centre
@@ -246,8 +250,10 @@ private fun Waveform(moving: Boolean, ink: Color, modifier: Modifier) {
             val level = (.12f + (shape * (.35f + .65f * wave) - .12f) * energy).coerceIn(.1f, 1f)
             val h = size.height * level
             val x = gap * (i + .5f)
-            drawLine(ink.copy(alpha = .55f + .45f * centre), androidx.compose.ui.geometry.Offset(x, (size.height - h) / 2f),
-                androidx.compose.ui.geometry.Offset(x, (size.height + h) / 2f), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
+            // The cover's colors run along the bars and drift slowly sideways as the music plays.
+            drawLine(brush, androidx.compose.ui.geometry.Offset(x, (size.height - h) / 2f),
+                androidx.compose.ui.geometry.Offset(x, (size.height + h) / 2f), stroke, androidx.compose.ui.graphics.StrokeCap.Round,
+                alpha = .6f + .4f * centre)
         }
     }
 }

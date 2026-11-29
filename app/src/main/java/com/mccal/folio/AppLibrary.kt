@@ -108,7 +108,8 @@ internal fun AppLibrary(
     var openCategory by kept::category
     val browsing = state.libraryCategories && !editing && query.isBlank()
     val cleared by SuggestionsHistory.generation.collectAsStateWithLifecycle()
-    val categorized by produceState(emptyMap<LibraryCategory, List<AppEntry>>(), visibleApps, browsing, cleared) {
+    val arranged = ModLibrary.revision.intValue // Tellerium: your folder and app orders (ModLibrary)
+    val categorized by produceState(emptyMap<LibraryCategory, List<AppEntry>>(), visibleApps, browsing, cleared, arranged) {
         if (!browsing) return@produceState
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val pm = context.packageManager
@@ -117,12 +118,13 @@ internal fun AppLibrary(
             val collator = java.text.Collator.getInstance()
             val grouped = visibleApps.groupBy { LibraryCategory.of(pm, (it.iconFrom ?: it).component.packageName) }
                 .mapValues { (_, apps) -> apps.sortedWith(compareBy(collator) { it.label }) }
-            buildMap {
+            ModLibrary.arrange(buildMap {
                 if (suggestions.isNotEmpty()) put(LibraryCategory.SUGGESTIONS, suggestions)
                 grouped.entries.sortedWith(compareBy({ it.key == LibraryCategory.OTHER }, { -it.value.size })).forEach { put(it.key, it.value) }
-            }
+            })
         }
     }
+    if (!editing) SideEffect { ModLibrary.shown = categorized }
     val groups = remember(visibleApps) {
         visibleApps.groupBy {
             Pinyin.heading(it.label)

@@ -51,6 +51,9 @@ internal object ModMedia {
 
     fun send(context: Context, media: IslandActivity.Media?, action: Action) {
         val app = context.applicationContext
+        // Next and previous go the way they did when they worked (6.12): a media key to the tile's session, then the
+        // transport call, then the system. Some players ignore a transport skip without saying so, so it can't go first.
+        if (action == Action.NEXT || action == Action.PREVIOUS) { skip(app, media, action); return }
         val controller = freshController(app, media) ?: media?.let { runCatching { it.controller }.getOrNull() }
         if (controller == null) { systemKey(app, action); return }
         val liveState = runCatching { controller.playbackState?.state }.getOrNull()
@@ -79,13 +82,29 @@ internal object ModMedia {
         }, 600)
     }
 
-    /** The session the app has now, from the system's list (needs the notification listener, which the island uses). */
+    private fun skip(app: Context, media: IslandActivity.Media?, action: Action) {
+        val controller = media?.let { runCatching { it.controller }.getOrNull() } ?: freshController(app, media)
+        if (controller != null && controllerKey(controller, action)) return
+        val viaTransport = controller != null && runCatching {
+            val t = controller.transportControls
+            if (action == Action.NEXT) t.skipToNext() else t.skipToPrevious()
+            controller.playbackState != null
+        }.getOrDefault(false)
+        if (!viaTransport) systemKey(app, action)
+    }
+
+    /**
+     * The session the app has now, from the system's list (needs the notification listener, which the island uses): the
+     * very session the tile shows when it is still there, else the app's session that is playing, else its first.
+     */
     private fun freshController(context: Context, media: IslandActivity.Media?): MediaController? {
         val pkg = media?.packageName ?: return null
         return runCatching {
-            context.getSystemService(MediaSessionManager::class.java)
-                ?.getActiveSessions(IslandListenerService.component(context))
-                ?.firstOrNull { it.packageName == pkg }
+            val all = context.getSystemService(MediaSessionManager::class.java)
+                ?.getActiveSessions(IslandListenerService.component(context)).orEmpty().filter { it.packageName == pkg }
+            all.firstOrNull { it.sessionToken == media.token }
+                ?: all.firstOrNull { isPlayingState(it.playbackState?.state) }
+                ?: all.firstOrNull()
         }.getOrNull()
     }
 

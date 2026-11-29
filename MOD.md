@@ -20,6 +20,8 @@ official Folio instead of replacing it.
 | 10 | Media: play/pause asks for pause or play from the player's live state on a fresh controller, a media key only as a fallback; the pill's Now Playing page is a small player; Control Center's progress line glides | `ModMedia.kt`, `ModStatusPager.kt`, `TopPanels.kt` |
 | 11 | Style codes: share the look (and optionally the app layout) as one line, apply someone else's, undo | `ModStyleCode.kt`, `ModStyleCodeCard.kt`, hooks in `LauncherModel.kt` |
 | 12 | Home: steady under the keyboard, dock fades for the App Library, smoother drags (derived drag state, second finger ignored), Today's Edit clear of the page dots | `LauncherScreen.kt`, `HomeDrag.kt`, `TodayView.kt` |
+| 14 | App Library dock (Search, arrange folders, arrange apps in a folder, List), optional hidden status pill there with the library widening | `ModLibrary.kt`, hooks in `AppLibrary.kt`, `LauncherScreen.kt`, `CustomizationSheet.kt` |
+| 15 | The pill's waveform in the cover's colors; Control Center's progress line as a moving wave | `ModArtColors.kt`, `ModStatusPager.kt`, `TopPanels.kt` |
 | 13 | Motion: softer springs, an unhurried app-open zoom, iOS-style push and pop in Settings | `FolioTokens.kt`, `ModLaunchMotion.kt`, `CustomizationSheet.kt` |
 
 Every addition respects Reduce Motion and Settings › Animation Speed.
