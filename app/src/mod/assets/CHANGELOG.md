@@ -2,6 +2,11 @@
 
 What's new in each Tellerium build. Tellerium is built on Folio by McCal; Folio's own changelog is on its GitHub.
 
+## [0.7.0-beta.6.9] - 2026-11-29
+
+### Fixed
+- **Quick Toggles helper keeps running:** Android 14 and later closed it the moment setup finished. It now moves out of the setup session first, like Shizuku does, so it stays up.
+
 ## [0.7.0-beta.6.8] - 2026-11-29
 
 ### Fixed

@@ -204,18 +204,22 @@ internal object ModShell {
             val apk = app.applicationInfo.sourceDir
             val main = ModShellServer::class.java.name
             val logFile = "/data/local/tmp/tellerium_helper.log"
-            // Two ways to leave the helper running after this connection closes; the second if a phone has no setsid.
-            val launches = listOf(
-                "CLASSPATH=$apk setsid nohup app_process /system/bin $main $port $token ${app.packageName} >$logFile 2>&1 &", // english-only
-                "(CLASSPATH=$apk nohup app_process /system/bin $main $port $token ${app.packageName} >$logFile 2>&1 &)", // english-only
-            )
+            // Android 14+ kills everything a Wireless debugging shell started when that shell ends (its process group,
+            // uid_2000/pid_N). The helper moves up into the shell user's own group first, which outlives the session, the
+            // same way Shizuku's starter does; setsid/nohup alone are not enough.
+            val escape = "for g in /sys/fs/cgroup/uid_\$(id -u)/cgroup.procs /acct/uid_\$(id -u)/cgroup.procs /dev/cg2_bpf/cgroup.procs; " + // english-only
+                "do echo \$P 2>/dev/null > \$g; done" // english-only
+            fun launch(prefix: String) = "P=\$\$; $escape; " + // english-only
+                "CLASSPATH=$apk $prefix app_process /system/bin $main $port $token ${app.packageName} >$logFile 2>&1 </dev/null & " + // english-only
+                "P=\$!; $escape; sleep 1; echo pid=\$P; grep -h . /proc/\$P/cgroup 2>&1 | head -n 2" // english-only
+            val launches = listOf(launch("setsid nohup"), launch("nohup")) // english-only
             var up = false
-            for ((i, launch) in launches.withIndex()) {
-                shell(adb, launch)
+            for ((i, command) in launches.withIndex()) {
+                note("way ${i + 1}: " + shellOut(adb, command)) // english-only
                 for (t in 0 until 24) { Thread.sleep(250); if (ping(app)) { up = true; break } }
                 if (up) { note("helper answered (way ${i + 1})"); break } // english-only
                 note("way ${i + 1}: no answer. " + shellOut(adb, // english-only
-                    "ps -A -o PID,ARGS 2>/dev/null | grep -i ModShellServer | grep -v grep; echo listen:; (netstat -ltn 2>/dev/null || ss -ltn 2>/dev/null) | grep :$port; echo log:; tail -n 15 $logFile")) // english-only
+                    "ps -A -o PID,ARGS 2>/dev/null | grep -i ModShellServer | grep -v grep; echo listen:; (netstat -ltn 2>/dev/null || ss -ltn 2>/dev/null) | grep :$port; echo log:; tail -n 15 $logFile 2>&1")) // english-only
             }
             runCatching { adb.disconnect() }
             up
