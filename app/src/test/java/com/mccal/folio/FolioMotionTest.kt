@@ -19,7 +19,7 @@ class FolioMotionTest {
         // Tellerium: softer than Folio's, closer to iOS's springs.
         assertEquals(.92f to 280f, FolioMotion.Sheet)
         assertEquals(.8f to 500f, FolioMotion.Menu)
-        assertEquals(.74f to 380f, FolioMotion.Bounce)
+        assertEquals(.7f to 480f, FolioMotion.Bounce)
     }
 
     @Test fun `no spring is livelier than the overshoot rule allows`() {

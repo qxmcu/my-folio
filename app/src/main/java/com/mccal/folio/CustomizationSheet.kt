@@ -1,5 +1,8 @@
 package com.mccal.folio
 
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.VisibilityThreshold
+
 import androidx.compose.material.icons.rounded.ToggleOn
 
 import androidx.compose.ui.draw.drawWithContent
@@ -844,6 +847,7 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                         Modifier.padding(horizontal = FolioSpace.TINY.dp),
                     )
                     LayoutHistoryCard(state, model, onClose)
+                    ModStyleCodeCard(model) // Tellerium: share a look as a code, or take on someone else's
                 }
                 CustomizationPage.ACCESSIBILITY -> {
                     SimpleExperienceCard(state, model)
@@ -1194,9 +1198,25 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
     }
     if (!split) Column(Modifier.fillMaxSize().padding(horizontal = FolioSpace.LARGE.dp)) {
         SettingsNavBar(settingsBackLabel(page, columns = 1)?.let { stringResource(it) }, onBack, onClose)
-        if (page != CustomizationPage.OVERVIEW) SettingsLargeTitle(title)
-        Column(Modifier.weight(1f).edgeFade(bodyScroll).verticalScroll(bodyScroll).padding(bottom = FolioSpace.XL.dp),
-            verticalArrangement = Arrangement.spacedBy(FolioSpace.COMPACT.dp)) { pageContent(page) }
+        // Tellerium: pages push and pop like iOS Settings instead of swapping in place. Going deeper, the new page comes
+        // in from the right as the old one leaves to the left and dims; Back does the reverse. Reduce Motion crossfades.
+        val reducePush = LocalReduceMotion.current
+        androidx.compose.animation.AnimatedContent(page to bodyScroll, Modifier.weight(1f), contentKey = { it.first }, label = "settings push",
+            transitionSpec = {
+                val back = settingsDepth(targetState.first) < settingsDepth(initialState.first)
+                val slide = FolioMotion.spring(FolioMotion.Sheet, androidx.compose.ui.unit.IntOffset.VisibilityThreshold)
+                val fade = FolioMotion.spring<Float>(FolioMotion.Sheet)
+                if (reducePush) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(FolioMotion.FADE_MS)) togetherWith
+                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(FolioMotion.FADE_MS))
+                else (androidx.compose.animation.slideInHorizontally(slide) { if (back) -it / 3 else it } + androidx.compose.animation.fadeIn(fade, initialAlpha = if (back) .3f else 1f)) togetherWith
+                    (androidx.compose.animation.slideOutHorizontally(slide) { if (back) it else -it / 3 } + androidx.compose.animation.fadeOut(fade, targetAlpha = if (back) 1f else 0f))
+            }) { (shown, shownScroll) ->
+            Column(Modifier.fillMaxSize()) {
+                if (shown != CustomizationPage.OVERVIEW) SettingsLargeTitle(if (shown == page) title else stringResource(shown.title))
+                Column(Modifier.weight(1f).edgeFade(shownScroll).verticalScroll(shownScroll).padding(bottom = FolioSpace.XL.dp),
+                    verticalArrangement = Arrangement.spacedBy(FolioSpace.COMPACT.dp)) { pageContent(shown) }
+            }
+        }
     } else {
         // Half folded with the fold running down the screen, the divider goes on the fold, so no row sits on the
         // crease (iPhone Duo: controls move away from the fold). Flat, it's a share of the width.
@@ -1291,6 +1311,13 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
         }
     }
     }
+}
+
+/** Tellerium: how many steps below the Settings list a page is, so a push knows which way to slide. */
+internal fun settingsDepth(page: CustomizationPage): Int {
+    var p = page; var depth = 0
+    while (p != CustomizationPage.OVERVIEW && depth < 8) { p = p.parent; depth++ }
+    return depth
 }
 
 /** The iPad/iPhone Duo sidebar toggle: shows or hides the settings list over the page. */
@@ -1436,13 +1463,15 @@ private fun HelpTip(icon: ImageVector, color: Long, title: String, detail: Strin
 @Composable internal fun TweakRow(icon: ImageVector, color: Long, title: String, tag: String, value: String? = null,
     selected: Boolean? = null, chevron: Boolean = true, onClick: () -> Unit) {
     val open = selected == true
+    // Tellerium: the row's icon gives under the finger, like iOS Settings, as well as the row's highlight.
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
         .then(if (open) Modifier.padding(horizontal = 5.dp, vertical = FolioSpace.HAIR.dp).clip(RoundedCornerShape(FolioRadius.CONTROL.dp)).background(LocalAccent.current.fill) else Modifier)
         // The inset is taken back from the content padding, so the icon and title don't shift when selected.
-        .clickable(onClick = onClick).padding(horizontal = if (open) 9.dp else FolioSpace.COMFY.dp, vertical = if (open) FolioSpace.SNUG.dp else FolioSpace.SMALL.dp).testTag(tag)
+        .clickable(press, androidx.compose.foundation.LocalIndication.current, onClick = onClick).padding(horizontal = if (open) 9.dp else FolioSpace.COMFY.dp, vertical = if (open) FolioSpace.SNUG.dp else FolioSpace.SMALL.dp).testTag(tag)
         .then(if (selected != null) Modifier.semantics { this.selected = selected; role = androidx.compose.ui.semantics.Role.Tab } else Modifier),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(androidx.compose.ui.graphics.Color(color)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(30.dp).liquidPress(press, .86f).clip(RoundedCornerShape(7.dp)).background(androidx.compose.ui.graphics.Color(color)), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.width(12.dp))

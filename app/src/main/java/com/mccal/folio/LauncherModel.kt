@@ -509,6 +509,8 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
     constructor(application: Application) : this(application, readOnly = false)
 
     companion object {
+        /** Tellerium: the saved state before a style code was applied. */
+        private const val STYLE_UNDO_KEY = "tellerium_style_undo"
         /** For windows beside Home, like Discover: see [readOnly]. */
         val readOnlyFactory = viewModelFactory {
             initializer { LauncherModel(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]!!, readOnly = true) }
@@ -1790,6 +1792,48 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
      * of it would be an empty Home.
      */
     fun stateForBackup(): LauncherState? = mutable.value.takeUnless { statePayloadInvalid }
+
+    // ---- Tellerium: style codes (ModStyleCode) ----------------------------------------------------------------------
+
+    /** The saved state as JSON, after any pending save; null while the saved layout can't be read. */
+    fun styleCodeState(): JSONObject? {
+        if (statePayloadInvalid) return null
+        flushPending()
+        return runCatching { JSONObject(prefs.getString("state", "{}") ?: "{}") }.getOrNull()
+    }
+
+    /** Lays a style code over this phone's Home. The state before it is kept, so [undoStyleCode] can put it back. */
+    internal fun applyStyleCode(payload: ModStyleCode.Payload, applyLayout: Boolean): Boolean {
+        if (readOnly || statePayloadInvalid) return false
+        val current = styleCodeState() ?: return false
+        val old = mutable.value
+        val installed = old.apps.map { it.id }.toSet()
+        val covered = old.widgetPlacements.filter { it.page >= 0 }.flatMap { it.coveredIndices() }.toSet()
+        val merged = ModStyleCode.merge(current, payload, applyLayout && installed.isNotEmpty(), installed, covered)
+        if (!swapInSavedState(merged)) return false
+        prefs.edit().putString(STYLE_UNDO_KEY, current.toString()).apply()
+        return true
+    }
+
+    /** Whether a style code was applied and can still be taken back. */
+    fun canUndoStyleCode(): Boolean = prefs.contains(STYLE_UNDO_KEY)
+
+    fun undoStyleCode(): Boolean {
+        val raw = prefs.getString(STYLE_UNDO_KEY, null) ?: return false
+        val ok = runCatching { swapInSavedState(JSONObject(raw)) }.getOrDefault(false)
+        if (ok) prefs.edit().remove(STYLE_UNDO_KEY).apply()
+        return ok
+    }
+
+    private fun swapInSavedState(json: JSONObject): Boolean {
+        val decoded = runCatching { decodeLauncherState(json.toString(), null, null) }.getOrNull() ?: return false
+        val old = mutable.value
+        mutable.value = decoded.copy(apps = old.apps, profiles = old.profiles, loading = old.loading, error = old.error,
+            editRevision = old.editRevision + 1, canUndoEdit = false)
+        persist()
+        refresh()
+        return true
+    }
 
     private fun persist() {
         persistPending = false

@@ -2888,4 +2888,25 @@
     <string name="mod_shell_start_over">重新开始</string>
     <string name="mod_shell_toggle_failed">快捷开关未能切换。请打开 设置 › 通用 › 快捷开关 并点按“开始”。</string>
     <string name="mod_shell_in_place">在控制中心直接切换</string>
+    <!-- Tellerium: style codes -->
+    <string name="mod_style_code">样式代码</string>
+    <string name="mod_style_code_include_layout">包含应用布局</string>
+    <string name="mod_style_code_create">创建代码</string>
+    <string name="mod_style_code_use">使用代码</string>
+    <string name="mod_style_code_undo">撤销上一个代码</string>
+    <string name="mod_style_code_note">样式代码包含你的整体外观：网格、尺寸、间距、图标、玻璃效果、控制中心和动效。打开“包含应用布局”后，还会记录每个应用的位置。小组件、隐藏的应用和个人信息绝不会包含在代码中。</string>
+    <string name="mod_style_code_yours">你的样式代码</string>
+    <string name="mod_style_code_has_layout">外观和应用布局。对方手机上没有的应用会被跳过。</string>
+    <string name="mod_style_code_style_only">仅外观：应用位置不变。</string>
+    <string name="mod_style_code_copy">复制</string>
+    <string name="mod_style_code_share">分享</string>
+    <string name="mod_style_code_copied">已复制样式代码。</string>
+    <string name="mod_style_code_paste_hint">粘贴代码 (TLR1:…)</string>
+    <string name="mod_style_code_apply_layout">同时移动我的应用</string>
+    <string name="mod_style_code_apply">应用</string>
+    <string name="mod_style_code_applied">已应用样式。“撤销上一个代码”可恢复原来的外观。</string>
+    <string name="mod_style_code_undone">已恢复之前的外观。</string>
+    <string name="mod_style_code_failed">操作未成功，没有任何更改。</string>
+    <string name="mod_style_code_not_valid">这不是 Tellerium 样式代码。</string>
+    <string name="mod_style_code_too_large">此代码太长，不是样式代码。</string>
 </resources>

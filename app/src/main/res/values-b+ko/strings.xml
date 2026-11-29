@@ -2910,4 +2910,25 @@
     <string name="mod_shell_start_over">처음부터 다시</string>
     <string name="mod_shell_toggle_failed">빠른 토글로 전환하지 못했습니다. 설정 › 일반 › 빠른 토글에서 시작을 누르세요.</string>
     <string name="mod_shell_in_place">제어 센터에서 바로 전환</string>
+    <!-- Tellerium: style codes -->
+    <string name="mod_style_code">스타일 코드</string>
+    <string name="mod_style_code_include_layout">앱 배치 포함</string>
+    <string name="mod_style_code_create">코드 만들기</string>
+    <string name="mod_style_code_use">코드 사용</string>
+    <string name="mod_style_code_undo">마지막 코드 실행 취소</string>
+    <string name="mod_style_code_note">스타일 코드에는 그리드, 크기, 간격, 아이콘, 글래스, 제어 센터, 모션 등 모든 모양이 담깁니다. 앱 배치 포함을 켜면 각 앱의 위치도 담깁니다. 위젯, 숨긴 앱, 개인 정보는 코드에 들어가지 않습니다.</string>
+    <string name="mod_style_code_yours">내 스타일 코드</string>
+    <string name="mod_style_code_has_layout">모양과 앱 배치. 상대 휴대폰에 없는 앱은 건너뜁니다.</string>
+    <string name="mod_style_code_style_only">모양만: 앱은 그대로 있습니다.</string>
+    <string name="mod_style_code_copy">복사</string>
+    <string name="mod_style_code_share">공유</string>
+    <string name="mod_style_code_copied">스타일 코드를 복사했습니다.</string>
+    <string name="mod_style_code_paste_hint">코드 붙여넣기 (TLR1:…)</string>
+    <string name="mod_style_code_apply_layout">내 앱도 이동</string>
+    <string name="mod_style_code_apply">적용</string>
+    <string name="mod_style_code_applied">스타일을 적용했습니다. 마지막 코드 실행 취소로 이전 모양을 되돌릴 수 있습니다.</string>
+    <string name="mod_style_code_undone">이전 모양으로 돌아왔습니다.</string>
+    <string name="mod_style_code_failed">실패했습니다. 아무것도 바뀌지 않았습니다.</string>
+    <string name="mod_style_code_not_valid">Tellerium 스타일 코드가 아닙니다.</string>
+    <string name="mod_style_code_too_large">스타일 코드로 보기에는 너무 깁니다.</string>
 </resources>

@@ -2963,4 +2963,25 @@
     <string name="mod_shell_start_over">Start over</string>
     <string name="mod_shell_toggle_failed">Quick Toggles couldn\'t switch that. Open Settings › General › Quick Toggles and tap Start.</string>
     <string name="mod_shell_in_place">Toggle in Control Center</string>
+    <!-- Tellerium: style codes -->
+    <string name="mod_style_code">Style Code</string>
+    <string name="mod_style_code_include_layout">Include app layout</string>
+    <string name="mod_style_code_create">Create Code</string>
+    <string name="mod_style_code_use">Use a Code</string>
+    <string name="mod_style_code_undo">Undo Last Code</string>
+    <string name="mod_style_code_note">A style code carries your whole look: grid, sizes, spacing, icons, glass, Control Center and motion. With Include app layout on, it also says where each app sits. Widgets, hidden apps and anything personal are never in a code.</string>
+    <string name="mod_style_code_yours">Your Style Code</string>
+    <string name="mod_style_code_has_layout">Look and app layout. Apps the other phone doesn\'t have are skipped.</string>
+    <string name="mod_style_code_style_only">Look only: apps stay where they are.</string>
+    <string name="mod_style_code_copy">Copy</string>
+    <string name="mod_style_code_share">Share</string>
+    <string name="mod_style_code_copied">Style code copied.</string>
+    <string name="mod_style_code_paste_hint">Paste a code (TLR1:…)</string>
+    <string name="mod_style_code_apply_layout">Also move my apps</string>
+    <string name="mod_style_code_apply">Apply</string>
+    <string name="mod_style_code_applied">Style applied. Undo Last Code puts your old look back.</string>
+    <string name="mod_style_code_undone">Your previous look is back.</string>
+    <string name="mod_style_code_failed">That didn\'t work. Nothing was changed.</string>
+    <string name="mod_style_code_not_valid">This isn\'t a Tellerium style code.</string>
+    <string name="mod_style_code_too_large">This code is too long to be a style code.</string>
 </resources>

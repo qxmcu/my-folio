@@ -1964,8 +1964,9 @@ internal fun MediaTile(media: IslandActivity.Media?, modifier: Modifier, cell: D
                 Box(Modifier.testTag("cc-play").weight(1f).heightIn(min = FolioTouch.MIN.dp).clip(CircleShape).clickable(t != null) { ModMedia.send(mediaContext, media, ModMedia.Action.PLAY_PAUSE) },
                     contentAlignment = Alignment.Center) {
                     Box(Modifier.size(cell * .46f).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                        Icon(if (media?.playing == true) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            stringResource(if (media?.playing == true) R.string.pause else R.string.play),
+                        val shownPlaying = media?.let { ModMedia.shownPlaying(it, ModMedia.pending.collectAsStateWithLifecycle().value) } == true
+                        Icon(if (shownPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            stringResource(if (shownPlaying) R.string.pause else R.string.play),
                             tint = if (t != null) Color.Black else Color.Black.copy(alpha = .35f), modifier = Modifier.size(cell * .26f))
                     }
                 }
@@ -1984,10 +1985,40 @@ private fun MediaScrubber(media: IslandActivity.Media, accent: Color?) {
     if (duration <= 0L) return
     var scrub by remember { mutableStateOf<Float?>(null) }
     val shown = scrub?.let { (it * duration).toLong() } ?: position
+    // Tellerium: the line glides instead of stepping once a second: between ticks it runs on at the track's own pace, a jump
+    // (a seek, a new song) springs there, and a finger on it swells the line like iOS. Drawn in one Canvas, read while drawing.
+    val reduce = LocalReduceMotion.current
+    val target = (shown.toFloat() / duration).coerceIn(0f, 1f)
+    val fraction = remember(media.packageName) { androidx.compose.animation.core.Animatable(target) }
+    val playing = ModMedia.shownPlaying(media, ModMedia.pending.collectAsStateWithLifecycle().value)
+    LaunchedEffect(target, scrub != null, playing) {
+        val jump = kotlin.math.abs(target - fraction.value) * duration > 2_500L
+        when {
+            reduce || scrub != null -> fraction.snapTo(target)
+            jump -> fraction.animateTo(target, FolioMotion.spring(FolioMotion.Settle))
+            // One second of track per second, ending a little past the reading so it never stalls before the next tick.
+            playing -> fraction.animateTo((target + 1_000f / duration).coerceAtMost(1f),
+                androidx.compose.animation.core.tween(1_000, easing = androidx.compose.animation.core.LinearEasing))
+            else -> fraction.animateTo(target, FolioMotion.spring(FolioMotion.Quick))
+        }
+    }
+    val swell by androidx.compose.animation.core.animateFloatAsState(if (scrub != null) 1f else 0f, FolioMotion.spring(FolioMotion.Control), label = "scrub swell")
+    val fill = accent ?: Color.White
     // The line and the times under it are one place to tap or drag, so the touch area is more than the 3 dp the line is drawn with.
     Column(Modifier.padding(top = 3.dp).mediaSeekable(media, duration) { scrub = it }) {
-        Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = .22f))) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth((shown.toFloat() / duration).coerceIn(0f, 1f)).background(accent ?: Color.White))
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(8.dp)) {
+            val thick = (3.dp.toPx() + 3.dp.toPx() * swell)
+            val y = size.height / 2f
+            val f = fraction.value.coerceIn(0f, 1f)
+            val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+            val start = if (rtl) size.width else 0f
+            val end = if (rtl) size.width * (1f - f) else size.width * f
+            drawLine(Color.White.copy(alpha = .22f), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), thick, androidx.compose.ui.graphics.StrokeCap.Round)
+            if (f > 0f) {
+                drawLine(fill, androidx.compose.ui.geometry.Offset(start, y), androidx.compose.ui.geometry.Offset(end, y), thick, androidx.compose.ui.graphics.StrokeCap.Round)
+                // A soft glow at the head, brighter while playing.
+                drawCircle(fill.copy(alpha = if (playing) .35f else .18f), thick * 1.6f, androidx.compose.ui.geometry.Offset(end, y))
+            }
         }
         Row(Modifier.fillMaxWidth().padding(top = 1.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(formatMediaTime(shown), color = FolioGlass.secondary, fontSize = FolioType.GROUP_LABEL.sp)

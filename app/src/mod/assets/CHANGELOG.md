@@ -2,6 +2,20 @@
 
 What's new in each Tellerium build. Tellerium is built on Folio by McCal; Folio's own changelog is on its GitHub.
 
+## [0.7.0-beta.6.14] - 2026-11-29
+
+### Added
+- **Style codes:** Settings › General › Backup › Style Code. Create Code turns your whole look (grid, sizes, spacing, icons, glass, Control Center, motion) into one line to copy or share; switch on Include app layout to add where your apps sit. Use a Code takes on someone else's look, optionally moving your apps too (apps you don't have are skipped, nothing lands under your widgets), and Undo Last Code puts yours back. Widgets, hidden apps and anything personal are never in a code.
+- **A real player in the status pill:** swipe the pill to Now Playing for the cover over a blurred backdrop, title and artist, a waveform that moves with the music, and previous, play and next stacked down the middle. The pill grows into it and shrinks back as you swipe.
+
+### Fixed
+- **Pause works, in Control Center and the pill:** a tap now asks the player to pause or play outright, from its live state, instead of sending a toggle key some players took twice (pausing and resuming at once) or held back. The button flips the moment you tap.
+- **Today's Edit button no longer sits on the page dots:** Today's scrolling ends above them and fades out there.
+
+### Changed
+- **Control Center's progress line glides** with the song instead of stepping once a second, springs to a new place after a seek, and swells under your finger while you scrub.
+- **Settings feels like iOS:** pages push in from the right and slide back on Back, and a row's icon gives under your finger.
+
 ## [0.7.0-beta.6.13] - 2026-11-29
 
 ### Changed

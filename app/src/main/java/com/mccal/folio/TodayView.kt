@@ -67,7 +67,10 @@ internal fun TodayView(state: LauncherState, widgets: WidgetController, modifier
             val cell = (columnsWidth - gap) / 2
             val todayScroll = rememberScrollState()
             // Widgets scroll under Home's page controls, so the bottom edge fades toward them rather than running through the icons.
-            Column(Modifier.fillMaxSize().edgeFade(todayScroll).verticalScroll(todayScroll).padding(horizontal = FolioSpace.LARGE.dp).padding(top = FolioSpace.MEDIUM.dp, bottom = bottomPadding), // clear of Home's page controls, and of the Preview bar before Folio is Home
+            // Tellerium: the scrolling area itself stops above Home's page controls (it used to run under them, so the Edit
+            // button could rest on the page dots); its bottom edge fades out there instead.
+            Column(Modifier.fillMaxSize().padding(bottom = (bottomPadding - TODAY_SCROLL_TAIL).coerceAtLeast(0.dp)).edgeFade(todayScroll).verticalScroll(todayScroll)
+                .padding(horizontal = FolioSpace.LARGE.dp).padding(top = FolioSpace.MEDIUM.dp, bottom = TODAY_SCROLL_TAIL), // clear of Home's page controls, and of the Preview bar before Folio is Home
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap)) {
                 Column(Modifier.width(columnsWidth), verticalArrangement = Arrangement.spacedBy(gap)) {
                     // Search capsule
@@ -115,6 +118,9 @@ internal fun TodayView(state: LauncherState, widgets: WidgetController, modifier
         }
     }
 }
+
+/** Tellerium: room under the last item inside Today's scroll; the scroll area ends this close above the page controls. */
+private val TODAY_SCROLL_TAIL = 6.dp
 
 /** Packs Today widgets into rows of up to two columns, in order. */
 internal fun todayRows(list: List<TodayWidget>): List<List<TodayWidget>> {

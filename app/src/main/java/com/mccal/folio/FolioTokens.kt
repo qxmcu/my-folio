@@ -316,7 +316,7 @@ internal object FolioMotion {
     /** Menus opening from the pressed object: a hint of life, about 0.25 s. Close them on [Firm]. */
     val Menu = .8f to 500f // Tellerium (was .78 to 650)
     /** A settle that starts with the finger's speed (a flick, a drop): visibly passes the line and eases back. Never for a tap. */
-    val Bounce = .74f to 380f // Tellerium (was .7 to 480)
+    val Bounce = .7f to 480f
 
     /**
      * True while the 0.6.9 motion pass is on for this phone. It follows [FeatureGate.MOTION_V2] when the app starts, and
