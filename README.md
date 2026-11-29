@@ -23,7 +23,7 @@ glass and motion on top and fixes the things that bugged me.
 - **Status pill you can swipe.** Up/down on the pill next to the dock flips between time & battery, what's playing,
   and your next event.
 - **Control Center that actually toggles.** Wi-Fi, mobile data, airplane mode and Bluetooth switch in place
-  (see Shizuku below). Hold a tile for networks and SIMs. It opens out of the status pill with a spring.
+  (see Quick Toggles below). Hold a tile for networks and SIMs. It opens out of the status pill with a spring.
 - **Smaller fixes:** search icons no longer swap around, App Library folders open properly, pages slide under the dock
   instead of being cut off, sheets reach the top of the screen, long app names fade instead of "…".
 
@@ -37,12 +37,12 @@ glass and motion on top and fixes the things that bugged me.
 Updates come through **Settings › General › Software Update** and install over the top, so your layout stays.
 The same page also tells you when a new official Folio is out.
 
-## Shizuku (optional)
+## Quick Toggles (no extra apps)
 
-Android doesn't let normal apps flip Wi-Fi, mobile data or airplane mode. If you have
-[Shizuku](https://shizuku.rikka.app/) running, Tellerium uses it to do that directly. The first tap asks for permission.
-Without Shizuku it falls back to pressing the system Quick Settings tile through the accessibility service, and if
-that's off too, it opens Android's own panel.
+Android doesn't let normal apps flip Wi-Fi, mobile data or airplane mode. Tellerium gets around that by itself:
+**Settings › General › Quick Toggles** walks you through turning on Wireless debugging and typing a pairing code into a
+notification, once. After that Control Center switches stuff directly, and it starts back up on its own after a
+restart (when you're on Wi-Fi). Already use [Shizuku](https://shizuku.rikka.app/)? That works too.
 
 ## Building it yourself
 
@@ -57,8 +57,13 @@ variables described in `app/build.gradle.kts`. The mod's own code is in the `Mod
 ## Credits
 
 Built on [Folio](https://github.com/McCal-Codes/folio) by McCal (MIT). Go star it.
-Shizuku support uses [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) (Apache-2.0).
+Quick Toggles use [libadb-android](https://github.com/MuntashirAkon/libadb-android) (Apache-2.0), Conscrypt (Apache-2.0) and BouncyCastle (MIT); Shizuku support uses [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) (Apache-2.0).
 Other third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## PS
+
+the dynamic island is lowk trash ngl. i'd just turn it off (**Settings › General › Dynamic Island**) and get
+[Dynamic Spot](https://play.google.com/store/apps/details?id=com.jamworks.dynamicspot) from the Play Store instead, it's way better.
 
 ---
 

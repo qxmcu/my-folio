@@ -27,3 +27,11 @@
 
 # Tellerium: Shizuku's process call is reached by reflection (ModShizuku.shell).
 -keep class rikka.shizuku.Shizuku { *; }
+# Tellerium: the Quick Toggles helper is started by app_process by name; the pairing stack uses reflection.
+-keep class com.mccal.folio.ModShellServer { public static void main(java.lang.String[]); *; }
+-keep class io.github.muntashirakon.** { *; }
+-keep class org.conscrypt.** { *; }
+-keep class org.bouncycastle.** { *; }
+-dontwarn org.bouncycastle.**
+-dontwarn org.conscrypt.**
+-dontwarn io.github.muntashirakon.**

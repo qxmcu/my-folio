@@ -1,5 +1,7 @@
 package com.mccal.folio
 
+import androidx.compose.material.icons.rounded.ToggleOn
+
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -896,6 +898,22 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                 CustomizationPage.SUPPORTERS -> SupportersPage()
                 CustomizationPage.GENERAL -> {
                     val generalContext = androidx.compose.ui.platform.LocalContext.current
+                    // Tellerium: one switch for the whole Dynamic Island (Home, the rail, over other apps and its alerts).
+                    SettingsCard(stringResource(R.string.mod_dynamic_island)) {
+                        SettingsSwitch(stringResource(R.string.mod_dynamic_island), state.island || state.islandEverywhere, { on ->
+                            model.setIsland(on)
+                            if (!on) { model.setIslandEverywhere(false); model.setIslandAlerts(false) }
+                        }, "tellerium-island-switch")
+                        CardNote(stringResource(R.string.mod_dynamic_island_note))
+                    }
+                    // Tellerium: Quick Toggles, set up once with the guide.
+                    var quickToggles by remember { mutableStateOf(false) }
+                    val togglesReady by ModShell.ready.collectAsStateWithLifecycle()
+                    SheetGroup {
+                        TweakRow(Icons.Rounded.ToggleOn, FolioColors.Value.Green, stringResource(R.string.mod_shell_title), "tellerium-quick-toggles",
+                            stringResource(if (togglesReady) R.string.mod_shell_row_ready else R.string.mod_shell_row_off)) { quickToggles = true }
+                    }
+                    if (quickToggles) ModShellSetupDialog { quickToggles = false }
                     SheetGroup {
                         val updateStatus by SoftwareUpdate.status.collectAsStateWithLifecycle()
                         TweakRow(Icons.Rounded.SystemUpdate, FolioColors.Value.Gray, stringResource(R.string.software_update), "customization-software-update",
@@ -1570,6 +1588,9 @@ internal val SettingsIndex: List<Triple<Int, Int, CustomizationPage>> = listOf(
  * SettingsSearchCoverageTest fails when a switch, menu or slider is on a page and neither list has it.
  */
 internal val SettingsRows: List<Pair<Int, CustomizationPage>> = listOf(
+    // Tellerium
+    R.string.mod_dynamic_island to CustomizationPage.GENERAL,
+    R.string.mod_shell_title to CustomizationPage.GENERAL,
     R.string.align_dock_with_app_rows to CustomizationPage.HOME,
     R.string.app_icon_size to CustomizationPage.HOME,
     R.string.dock_height to CustomizationPage.HOME,

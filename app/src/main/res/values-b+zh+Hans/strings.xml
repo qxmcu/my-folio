@@ -2848,4 +2848,35 @@
     <string name="mod_built_on_latest">基于最新的 Folio %1$s</string>
     <string name="mod_check_folio_again">再次检查 Folio</string>
     <string name="mod_official_note">Tellerium 基于 Folio。新版 Folio 由其作者签名，无法覆盖安装 Tellerium；它会包含在 Tellerium 的下一次更新中（显示在上方）。</string>
+    <string name="mod_dynamic_island">灵动岛</string>
+    <string name="mod_dynamic_island_note">关闭主屏幕、侧栏和其他应用上方的灵动岛。想要更好的？试试 Google Play 上的 Dynamic Spot。</string>
+    <!-- Tellerium: Quick Toggles setup -->
+    <string name="mod_shell_title">快捷开关</string>
+    <string name="mod_shell_row_ready">已开启</string>
+    <string name="mod_shell_row_off">设置</string>
+    <string name="mod_shell_intro">让控制中心直接切换 Wi-Fi、移动数据、飞行模式和蓝牙。只需设置一次，之后只要连接 Wi-Fi，重启后也会自动启动。</string>
+    <string name="mod_shell_step_dev">开启开发者选项</string>
+    <string name="mod_shell_step_dev_text">打开“关于手机”，连续点按版本号 7 次。</string>
+    <string name="mod_shell_step_wireless">开启无线调试</string>
+    <string name="mod_shell_step_wireless_text">在开发者选项中开启无线调试。需要连接 Wi-Fi。</string>
+    <string name="mod_shell_step_pair">配对 Tellerium</string>
+    <string name="mod_shell_step_pair_text">点按“开始”，然后在无线调试中点按“使用配对码配对设备”，把 6 位配对码输入 Tellerium 的通知或下方输入框。</string>
+    <string name="mod_shell_step_start">启动助手</string>
+    <string name="mod_shell_step_start_text">Tellerium 会启动助手并重新关闭无线调试。</string>
+    <string name="mod_shell_open">打开</string>
+    <string name="mod_shell_start">开始</string>
+    <string name="mod_shell_done">完成</string>
+    <string name="mod_shell_code_hint">6 位配对码</string>
+    <string name="mod_shell_pair">配对</string>
+    <string name="mod_shell_ready_text">已就绪。控制中心现在可以直接切换。</string>
+    <string name="mod_shell_channel">Tellerium 设置</string>
+    <string name="mod_shell_enter_code">输入配对码</string>
+    <string name="mod_shell_pair_title">配对 Tellerium</string>
+    <string name="mod_shell_pair_text">在这里输入无线调试中的配对码。</string>
+    <string name="mod_shell_paired">已配对，正在启动…</string>
+    <string name="mod_shell_pair_failed">配对码无效。请重新打开“使用配对码配对设备”并输入新的配对码。</string>
+    <string name="mod_shell_starting">正在启动…</string>
+    <string name="mod_shell_start_failed">无法启动。请确认无线调试已开启并已连接 Wi-Fi，然后点按“开始”。</string>
+    <string name="mod_shell_ready">快捷开关已就绪。</string>
+    <string name="mod_shell_waiting_for_code">正在等待配对码…</string>
 </resources>

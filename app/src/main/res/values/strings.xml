@@ -2923,4 +2923,35 @@
     <string name="mod_built_on_latest">Built on Folio %1$s, the latest</string>
     <string name="mod_check_folio_again">Check Folio Again</string>
     <string name="mod_official_note">Tellerium is built on Folio. A new Folio release can\'t install over Tellerium (it is signed by its own author); Tellerium picks it up in its next update, which appears above.</string>
+    <string name="mod_dynamic_island">Dynamic Island</string>
+    <string name="mod_dynamic_island_note">Turns off the island on Home, in the side rail and over other apps. Want a better one? Try Dynamic Spot from Google Play.</string>
+    <!-- Tellerium: Quick Toggles setup -->
+    <string name="mod_shell_title">Quick Toggles</string>
+    <string name="mod_shell_row_ready">On</string>
+    <string name="mod_shell_row_off">Set up</string>
+    <string name="mod_shell_intro">Let Control Center switch Wi-Fi, mobile data, airplane mode and Bluetooth by itself. You do this once; after that it starts on its own, even after a restart, as long as you are on Wi-Fi.</string>
+    <string name="mod_shell_step_dev">Turn on Developer options</string>
+    <string name="mod_shell_step_dev_text">Open About phone and tap Build number 7 times.</string>
+    <string name="mod_shell_step_wireless">Turn on Wireless debugging</string>
+    <string name="mod_shell_step_wireless_text">In Developer options, turn on Wireless debugging. You need to be on Wi-Fi.</string>
+    <string name="mod_shell_step_pair">Pair Tellerium</string>
+    <string name="mod_shell_step_pair_text">Tap Start, then in Wireless debugging tap \"Pair device with pairing code\" and type the 6-digit code into Tellerium\'s notification, or into the box below.</string>
+    <string name="mod_shell_step_start">Start the helper</string>
+    <string name="mod_shell_step_start_text">Tellerium starts its helper and switches Wireless debugging off again.</string>
+    <string name="mod_shell_open">Open</string>
+    <string name="mod_shell_start">Start</string>
+    <string name="mod_shell_done">Done</string>
+    <string name="mod_shell_code_hint">6-digit code</string>
+    <string name="mod_shell_pair">Pair</string>
+    <string name="mod_shell_ready_text">Ready. Control Center switches things directly now.</string>
+    <string name="mod_shell_channel">Tellerium setup</string>
+    <string name="mod_shell_enter_code">Enter code</string>
+    <string name="mod_shell_pair_title">Pair Tellerium</string>
+    <string name="mod_shell_pair_text">Type the pairing code from Wireless debugging here.</string>
+    <string name="mod_shell_paired">Paired. Starting…</string>
+    <string name="mod_shell_pair_failed">That code didn\'t work. Open \"Pair device with pairing code\" again and use the new code.</string>
+    <string name="mod_shell_starting">Starting…</string>
+    <string name="mod_shell_start_failed">Couldn\'t start. Make sure Wireless debugging is on and you are on Wi-Fi, then tap Start.</string>
+    <string name="mod_shell_ready">Quick Toggles are ready.</string>
+    <string name="mod_shell_waiting_for_code">Waiting for the pairing code…</string>
 </resources>

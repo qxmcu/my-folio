@@ -250,7 +250,7 @@ class MainActivity : ComponentActivity() {
             val overlayProgress by rememberSettlingProgress(if (overlayOpen) 1f else 0f,
                 if (topPanel.value == ShadePanel.QUICK_SETTINGS) MotionSpeed.spring(.72f, 460f)
                 else if (overlayOpen) MotionSpeed.spring(.86f, androidx.compose.animation.core.Spring.StiffnessMediumLow)
-                else MotionSpeed.spring(.95f, 520f))
+                else MotionSpeed.spring(1f, 760f)) // closes are quick and never bounce
             // Something of Folio's own is over Home, or still fading off it; the clock ink sample must not look at that.
             val overlayOpenNow by androidx.compose.runtime.rememberUpdatedState(overlayOpen)
             val homeCovered by androidx.compose.runtime.remember {
@@ -600,6 +600,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         ModLaunch.onShown() // mod: the app's window shrinks back into its icon
         ModHomeVeil.show() // Tellerium
+        // Tellerium: make sure the Quick Toggles helper is running (it stops when the phone restarts).
+        if (ModShell.paired(this) && !ModShell.ready.value) Thread { if (!ModShell.ping(this)) ModShell.scheduleStart(this) }.start()
         stoppedSinceHome = false
         SoftwareUpdate.afterUpdate(this)
         SoftwareUpdate.startCheckIfDue(this)

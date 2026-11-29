@@ -98,7 +98,7 @@ internal object ModShizuku {
 }
 
 /** Control Center's first choice for a radio: Shizuku when ready (asking for its permission the first time). */
-internal fun modToggle(context: Context, radio: ModShizuku.Radio): Boolean = when (ModShizuku.state(context)) {
+internal fun modToggle(context: Context, radio: ModShizuku.Radio): Boolean = if (ModShell.toggle(context, radio)) true else when (ModShizuku.state(context)) {
     ModShizuku.State.READY -> { ModShizuku.selfProvision(context); ModShizuku.toggle(context, radio) }
     ModShizuku.State.NEEDS_PERMISSION -> { ModShizuku.requestPermission(); false }
     else -> false

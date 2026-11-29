@@ -1,0 +1,58 @@
+# Tellerium Launcher
+
+What's new in each Tellerium build. Tellerium is built on Folio by McCal; Folio's own changelog is on its GitHub.
+
+## [0.7.0-beta.6.6] - 2026-11-29
+
+### Added
+- **Set up toggles inside Tellerium:** Settings › General › Quick Toggles walks you through turning on Wireless debugging and pairing once, then Wi-Fi, mobile data, airplane mode and Bluetooth flip straight from Control Center. No other app, no computer.
+- **Dynamic Island switch:** Settings › General turns the whole island off in one go.
+
+### Fixed
+- **Status pill:** swiping down on it no longer opens Control Center, and it always has its three pages.
+- **Control Center closes faster:** it snaps back into the pill without hanging around.
+- **What's New:** shows Tellerium's own notes instead of Folio's.
+
+## [0.7.0-beta.6.5] - 2026-11-29
+
+### Added
+- **Tellerium Launcher:** new name and a liquid-glass icon.
+- **Swipeable status pill:** time and battery, Now Playing, your next event.
+- **Control Center opens out of the pill:** with a springy feel, and goes back into it.
+- **Official Folio updates:** Software Update also says when McCal ships a new Folio.
+
+### Changed
+- **Smoother search pull-down:** the blur fades in with your finger and Home moves with it.
+- **Better Clock and Date widgets:** your city and next alarm, your next event.
+- **Long app names fade out:** no more "…" against the edge.
+
+## [0.7.0-beta.6.4] - 2026-11-28
+
+### Fixed
+- **Window switcher:** no dark-edged copy of Home when you drag Home into it.
+
+## [0.7.0-beta.6.3] - 2026-11-28
+
+### Changed
+- **App opening:** dark glass instead of the icon's colour, smoother open and close.
+
+## [0.7.0-beta.6.2] - 2026-11-28
+
+### Added
+- **Apps grow out of their icon:** Home sinks back and dims while an app opens.
+- **Control Center toggles in place:** hold a tile for networks and SIMs.
+
+### Fixed
+- **App Library:** tiles open their folder, small icons aren't cut, no fade at the top.
+- **Sheets reach the top of the screen.**
+
+## [0.7.0-beta.6.1] - 2026-11-28
+
+### Added
+- **Liquid-glass icons:** a real glyph for every app and a proper rim light.
+- **Everything reacts to touch:** icons, widgets, folders and Control Center tiles.
+- **Liquid glass look for Control Center.**
+
+### Fixed
+- **Search icons swapping around.**
+- **The hard line beside the dock.**

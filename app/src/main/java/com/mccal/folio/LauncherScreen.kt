@@ -1042,6 +1042,8 @@ fun LauncherScreen(
                 // stream untouched so scrollable widgets retain native gesture handling.
                 // A dock that is already scrolled, or magnifies under the finger, also gets first use of a downward drag.
                 canStartDownwardSwipe = { point ->
+                    // Tellerium: a drag on the status pill pages the pill, it doesn't pull down Control Center.
+                    if (ModCcOrigin.pill?.contains(point + gestureOriginInWindow) == true) false else
                     // App Library: like iOS, Notification Center and Control Center pull down from the top edge; lower
                     // down, a downward drag scrolls the library.
                     if (pager.currentPage == visibleHomePages) point.y < libraryPullZone

@@ -253,7 +253,7 @@ internal fun TopPanels(panel: ShadePanel?, progress: () -> Float, status: Device
                             scaleX = sc; scaleY = sc
                             transformOrigin = TransformOrigin((pill.center.x - box.left) / box.width, (pill.center.y - box.top) / box.height)
                             translationY = pulled
-                            alpha = (OverlayBack.unpreviewed(p) * 2.2f).coerceIn(0f, 1f) * PanelPull.fade(pulled, size.height)
+                            alpha = (OverlayBack.unpreviewed(p) * 1.5f).coerceIn(0f, 1f) * PanelPull.fade(pulled, size.height)
                         } else {
                         translationY = -lift * (1f - p) + pulled
                         scaleX = .92f + .08f * p; scaleY = scaleX

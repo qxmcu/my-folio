@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
@@ -73,7 +74,8 @@ internal fun ModStatusPager(ink: Color, timeSize: TextUnit, detailSize: TextUnit
     val tick by rememberMinuteTick()
     var event by remember { mutableStateOf<UpNextEvent?>(null) }
     LaunchedEffect(tick) { event = withContext(Dispatchers.IO) { UpNext.events(context, limit = 1).firstOrNull() } }
-    val pages = buildList { add(StatusPage.STATUS); if (media != null) add(StatusPage.MEDIA); if (event != null) add(StatusPage.EVENT) }
+    // Always all three, so a swipe always goes somewhere; an empty page says so quietly.
+    val pages = listOf(StatusPage.STATUS, StatusPage.MEDIA, StatusPage.EVENT)
 
     var current by remember { mutableIntStateOf(0) }
     if (current >= pages.size) current = pages.size - 1
@@ -101,7 +103,9 @@ internal fun ModStatusPager(ink: Color, timeSize: TextUnit, detailSize: TextUnit
                 when (page) {
                     StatusPage.STATUS -> status()
                     StatusPage.MEDIA -> media?.let { MediaPage(it, ink, detailSize) }
+                        ?: EmptyPage(Icons.Rounded.MusicNote, androidx.compose.ui.res.stringResource(R.string.not_playing), ink, detailSize)
                     StatusPage.EVENT -> event?.let { EventPage(it, ink, timeSize, detailSize) }
+                        ?: EmptyPage(Icons.Rounded.Event, androidx.compose.ui.res.stringResource(R.string.standby2_no_events), ink, detailSize)
                 }
             }
         }
@@ -213,5 +217,14 @@ private fun EventPage(event: UpNextEvent, ink: Color, timeSize: TextUnit, detail
         day?.let { Text(it, color = ink.copy(alpha = .7f), fontSize = detailSize, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip) }
         Text(event.title, color = ink, fontSize = detailSize, lineHeight = (detailSize.value * 1.2f).sp, fontWeight = FontWeight.Medium,
             maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun EmptyPage(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, ink: Color, detailSize: TextUnit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(icon, null, tint = ink.copy(alpha = .55f), modifier = Modifier.size(20.dp))
+        Text(text, color = ink.copy(alpha = .7f), fontSize = detailSize, lineHeight = (detailSize.value * 1.2f).sp, maxLines = 3,
+            overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }

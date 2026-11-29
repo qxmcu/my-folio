@@ -251,6 +251,12 @@ dependencies {
     // Tellerium: Shizuku client (Apache-2.0), for Control Center toggles when the Shizuku app is running.
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
+    // Tellerium's own toggle engine: pairs with Wireless debugging on the phone (libadb-android, Apache-2.0 option),
+    // TLS 1.3 for pairing (Conscrypt, Apache-2.0) and its key certificate (BouncyCastle, MIT).
+    implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
+    implementation("org.conscrypt:conscrypt-android:2.5.3")
+    implementation("org.bouncycastle:bcprov-jdk15to18:1.81")
+    implementation("org.bouncycastle:bcpkix-jdk15to18:1.81")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814") // real org.json for StatusStyle round-trip tests
@@ -295,7 +301,7 @@ if (providers.gradleProperty("composeReports").isPresent) {
 // release as newer again). Bump modRevision for each mod release on the same upstream version (only reset it when the upstream version code changes).
 // Never lower modRevision while folioVersion keeps the same version code (betas share one): the version code below must
 // only ever rise, or a phone with the mod installed cannot update in place.
-val modRevision = 5
+val modRevision = 6
 android {
     defaultConfig { versionName = "$folioVersion.$modRevision" }
     buildTypes.getByName("release") {
@@ -346,9 +352,17 @@ val telleriumStrings = tasks.register<TelleriumStringsTask>("telleriumStrings") 
     modResDir.set(layout.projectDirectory.dir("src/mod/res"))
     outputDir.set(layout.buildDirectory.dir("generated/tellerium/res"))
 }
-android { sourceSets.getByName("release") { res.directories.add("src/mod/res") } }
+android { sourceSets.getByName("release") { res.directories.add("src/mod/res"); assets.directories.add("src/mod/assets") } }
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(telleriumStrings, TelleriumStringsTask::outputDir)
+    }
+}
+// Tellerium: Conscrypt (for Quick Toggles pairing) is on the classpath; Robolectric must not try to load it in JVM tests.
+android { testOptions.unitTests.all { it.systemProperty("robolectric.conscryptMode", "OFF") } }
+// Tellerium: phones are ARM; the x86 copies of the native libraries (Conscrypt's are the big ones) only serve emulators.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.jniLibs.excludes.addAll(listOf("lib/x86/**", "lib/x86_64/**"))
     }
 }
