@@ -1,0 +1,18 @@
+name: Publish Tellerium release
+on:
+  push:
+    branches: ['claude/folio-launcher-ui-polish-9azv1g']
+    paths: ['.mod-release/**']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd .mod-release && sha256sum -c SHA256SUMS.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.7.0-beta.6.11 .mod-release/TelleriumLauncher-0.7.0-beta.6.11.apk .mod-release/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target f9590e477220680962048b241089ea81934b5d91 --title "Tellerium Launcher 0.7.0-beta.6.11" --notes-file .mod-release/notes.md --latest
