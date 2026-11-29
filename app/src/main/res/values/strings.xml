@@ -2962,4 +2962,5 @@
     <string name="mod_shell_copy_details">Copy details</string>
     <string name="mod_shell_start_over">Start over</string>
     <string name="mod_shell_toggle_failed">Quick Toggles couldn\'t switch that. Open Settings › General › Quick Toggles and tap Start.</string>
+    <string name="mod_shell_in_place">Toggle in Control Center</string>
 </resources>

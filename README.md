@@ -22,8 +22,8 @@ glass and motion on top and fixes the things that bugged me.
   when you come back.
 - **Status pill you can swipe.** Up/down on the pill next to the dock flips between time & battery, what's playing,
   and your next event.
-- **Control Center that actually toggles.** Wi-Fi, mobile data, airplane mode and Bluetooth switch in place
-  (see Quick Toggles below). Hold a tile for networks and SIMs. It opens out of the status pill with a spring.
+- **Control Center out of the pill.** It opens out of the status pill with a spring and closes back into it.
+  Hold a tile for networks and SIMs.
 - **Smaller fixes:** search icons no longer swap around, App Library folders open properly, pages slide under the dock
   instead of being cut off, sheets reach the top of the screen, long app names fade instead of "…".
 
@@ -37,12 +37,12 @@ glass and motion on top and fixes the things that bugged me.
 Updates come through **Settings › General › Software Update** and install over the top, so your layout stays.
 The same page also tells you when a new official Folio is out.
 
-## Quick Toggles (no extra apps)
+## Quick Toggles (experimental)
 
-Android doesn't let normal apps flip Wi-Fi, mobile data or airplane mode. Tellerium gets around that by itself:
-**Settings › General › Quick Toggles** walks you through turning on Wireless debugging and typing a pairing code into a
-notification, once. After that Control Center switches stuff directly, and it starts back up on its own after a
-restart (when you're on Wi-Fi). Already use [Shizuku](https://shizuku.rikka.app/)? That works too.
+Android doesn't let normal apps flip Wi-Fi, mobile data or airplane mode, so Control Center normally just opens
+Android's own panels for those. **Settings › General › Quick Toggles** tries to get around that (pairs with Wireless
+debugging once and runs a little helper), and **Toggle in Control Center** right under it turns the whole thing on or
+off. It's off by default.
 
 ## Building it yourself
 
@@ -64,6 +64,9 @@ Other third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md
 
 the dynamic island is lowk trash ngl. i'd just turn it off (**Settings › General › Dynamic Island**) and get
 [Dynamic Spot](https://play.google.com/store/apps/details?id=com.jamworks.dynamicspot) from the Play Store instead, it's way better.
+
+also the quick toggles / shizuku stuff is trash rn, it barely works. just leave **Toggle in Control Center** off and
+control center opens android's normal panels like it should.
 
 ---
 

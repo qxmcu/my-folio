@@ -2887,4 +2887,5 @@
     <string name="mod_shell_copy_details">复制详细信息</string>
     <string name="mod_shell_start_over">重新开始</string>
     <string name="mod_shell_toggle_failed">快捷开关未能切换。请打开 设置 › 通用 › 快捷开关 并点按“开始”。</string>
+    <string name="mod_shell_in_place">在控制中心直接切换</string>
 </resources>

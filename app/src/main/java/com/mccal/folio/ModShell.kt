@@ -62,6 +62,18 @@ internal object ModShell {
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun paired(context: Context) = prefs(context).getBoolean("paired", false)
 
+    /**
+     * Whether Control Center toggles things in place at all (this helper, Shizuku or the accessibility tap). Off by default
+     * and after Start over; a setup that works turns it on. Off, Control Center opens Android's own panels as Folio does.
+     */
+    fun inPlace(context: Context) = prefs(context).getBoolean("in_place", false)
+
+    fun setInPlace(context: Context, on: Boolean) {
+        val app = context.applicationContext
+        prefs(app).edit().putBoolean("in_place", on).apply()
+        if (!on) Thread { runCatching { send(app, "stop") }; readyState.value = false }.start()
+    }
+
     fun devOptionsOn(context: Context) = Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
     fun wirelessDebuggingOn(context: Context) = Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) == 1
     fun canWriteSecure(context: Context) = context.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -233,7 +245,7 @@ internal object ModShell {
         if (ok && (turnedOn || canWriteSecure(app))) runCatching { Settings.Global.putInt(app.contentResolver, "adb_wifi_enabled", 0) }
         readyState.value = ok
         message.value = if (ok) null else app.getString(R.string.mod_shell_start_failed)
-        if (ok) notifyDone(app, app.getString(R.string.mod_shell_ready))
+        if (ok) { notifyDone(app, app.getString(R.string.mod_shell_ready)); prefs(app).edit().putBoolean("in_place", true).apply() }
         return ok
     }
 
@@ -369,7 +381,7 @@ internal object ModShell {
 
     /** Runs [ModShellJob] once the phone has Wi-Fi (Wireless debugging needs it). */
     fun scheduleStart(context: Context) {
-        if (!paired(context)) return
+        if (!paired(context) || !inPlace(context)) return
         val js = context.getSystemService(JobScheduler::class.java) ?: return
         js.schedule(JobInfo.Builder(JOB_ID, ComponentName(context, ModShellJob::class.java))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setOverrideDeadline(30 * 60_000L).build())

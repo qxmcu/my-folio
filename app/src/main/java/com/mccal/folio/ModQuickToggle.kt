@@ -25,6 +25,8 @@ internal object ModQuickToggle {
     /** Starts the toggle; false when there is no service to do it, so the caller opens its fallback at once. */
     fun toggle(tile: Tile, onFailed: () -> Unit): Boolean {
         val service = SystemShadeAccessibilityService.instanceOrNull() ?: return false
+        // Off unless Toggle in Control Center is on (Settings › General).
+        if (!ModShell.inPlace(service)) return false
         if (!service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)) return false
         attempt(service, tile, tries = 0, onFailed)
         return true

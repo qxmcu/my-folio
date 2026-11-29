@@ -915,6 +915,12 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                             generalContext.startActivity(android.content.Intent(generalContext, ModShellSetupActivity::class.java)
                                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                         }
+                        // Off: Control Center taps open Android's own panels, nothing runs in the background.
+                        MenuDivider()
+                        var inPlace by remember { mutableStateOf(ModShell.inPlace(generalContext)) }
+                        Box(Modifier.padding(horizontal = FolioSpace.LARGE.dp)) {
+                            SettingsSwitch(stringResource(R.string.mod_shell_in_place), inPlace, { on -> inPlace = on; ModShell.setInPlace(generalContext, on) }, "tellerium-in-place")
+                        }
                     }
                     SheetGroup {
                         val updateStatus by SoftwareUpdate.status.collectAsStateWithLifecycle()
@@ -1593,6 +1599,7 @@ internal val SettingsRows: List<Pair<Int, CustomizationPage>> = listOf(
     // Tellerium
     R.string.mod_dynamic_island to CustomizationPage.GENERAL,
     R.string.mod_shell_title to CustomizationPage.GENERAL,
+    R.string.mod_shell_in_place to CustomizationPage.GENERAL,
     R.string.align_dock_with_app_rows to CustomizationPage.HOME,
     R.string.app_icon_size to CustomizationPage.HOME,
     R.string.dock_height to CustomizationPage.HOME,

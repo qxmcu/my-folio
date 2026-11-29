@@ -601,7 +601,7 @@ class MainActivity : ComponentActivity() {
         ModLaunch.onShown() // mod: the app's window shrinks back into its icon
         ModHomeVeil.show() // Tellerium
         // Tellerium: make sure the Quick Toggles helper is running (it stops when the phone restarts).
-        if (ModShell.paired(this) && !ModShell.ready.value) Thread { if (!ModShell.ping(this)) ModShell.scheduleStart(this) }.start()
+        if (ModShell.paired(this) && ModShell.inPlace(this) && !ModShell.ready.value) Thread { if (!ModShell.ping(this)) ModShell.scheduleStart(this) }.start()
         stoppedSinceHome = false
         SoftwareUpdate.afterUpdate(this)
         SoftwareUpdate.startCheckIfDue(this)

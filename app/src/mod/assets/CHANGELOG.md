@@ -2,6 +2,11 @@
 
 What's new in each Tellerium build. Tellerium is built on Folio by McCal; Folio's own changelog is on its GitHub.
 
+## [0.7.0-beta.6.11] - 2026-11-29
+
+### Added
+- **Toggle in Control Center switch:** Settings › General, under Quick Toggles. Off (the default) means Control Center opens Android's own panels and nothing runs in the background.
+
 ## [0.7.0-beta.6.10] - 2026-11-29
 
 ### Fixed
