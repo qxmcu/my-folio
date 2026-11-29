@@ -137,33 +137,43 @@ internal object ModLibrary {
 
 /** The library dock: four clear buttons in a glass bar. [visible] (0 to 1) follows the swipe into the App Library. */
 @Composable
-internal fun LibraryDockBar(visible: () -> Float, categoriesOn: Boolean, onSearch: () -> Unit, onToggleView: () -> Unit, modifier: Modifier = Modifier) {
+internal fun LibraryDockBar(visible: () -> Float, categoriesOn: Boolean, onSearch: () -> Unit, onToggleView: () -> Unit, modifier: Modifier = Modifier,
+    /** In the Side Bar: a column under the status pill, where the Home dock sits, sliding in from the screen's edge. */
+    vertical: Boolean = false, fromLeft: Boolean = false, glassAlpha: Float = .55f, outline: Color = Color.White.copy(alpha = .22f)) {
     var arrangingFolders by remember { mutableStateOf(false) }
     var arrangingApps by remember { mutableStateOf(false) }
-    Row(modifier.graphicsLayer {
+    val shape = RoundedCornerShape(FolioRadius.RAIL.dp)
+    val look = modifier.graphicsLayer {
         val v = visible()
         alpha = v
-        translationY = (1f - v) * size.height * .5f
+        if (vertical) translationX = (1f - v) * size.width * .6f * (if (fromLeft) -1f else 1f)
+        else translationY = (1f - v) * size.height * .5f
         val s = .94f + .06f * v
         scaleX = s; scaleY = s
-    }.clip(RoundedCornerShape(FolioRadius.RAIL.dp)).background(Glass.copy(alpha = .55f))
-        .border(1.dp, Color.White.copy(alpha = .22f), RoundedCornerShape(FolioRadius.RAIL.dp))
-        .padding(horizontal = 6.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+    }.clip(shape).background(Glass.copy(alpha = glassAlpha)).border(1.dp, outline, shape)
+    val buttons: @Composable () -> Unit = {
         LibraryDockButton(Icons.Rounded.Search, stringResource(R.string.search), "library-dock-search", onClick = onSearch)
         LibraryDockButton(Icons.Rounded.SwapVert, stringResource(R.string.mod_library_folders), "library-dock-folders", enabled = categoriesOn) { arrangingFolders = true }
         LibraryDockButton(Icons.Rounded.Apps, stringResource(R.string.mod_library_apps), "library-dock-apps", enabled = categoriesOn) { arrangingApps = true }
         LibraryDockButton(if (categoriesOn) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
             stringResource(if (categoriesOn) R.string.mod_library_list else R.string.mod_library_folders_view), "library-dock-view", onClick = onToggleView)
     }
+    if (vertical) Column(look.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalDockButtonSize provides Modifier.fillMaxWidth()) { buttons() }
+    }
+    else Row(look.padding(horizontal = 6.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) { buttons() }
     if (arrangingFolders) ArrangeFoldersDialog { arrangingFolders = false }
     if (arrangingApps) ArrangeAppsDialog { arrangingApps = false }
 }
+
+/** How wide a dock button is: a fixed width in the bar, the rail's width in the Side Bar. */
+private val LocalDockButtonSize = androidx.compose.runtime.staticCompositionLocalOf<Modifier> { Modifier.width(68.dp) }
 
 @Composable
 private fun LibraryDockButton(icon: ImageVector, label: String, tag: String, enabled: Boolean = true, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Column(Modifier.width(68.dp).liquidPress(source, .9f).clip(RoundedCornerShape(FolioRadius.GROUP.dp))
+    Column(LocalDockButtonSize.current.liquidPress(source, .9f).clip(RoundedCornerShape(FolioRadius.GROUP.dp))
         .clickable(source, indication = null, enabled = enabled, role = androidx.compose.ui.semantics.Role.Button) {
             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick); onClick()
         }.padding(vertical = 6.dp).graphicsLayer { alpha = if (enabled) 1f else .4f }

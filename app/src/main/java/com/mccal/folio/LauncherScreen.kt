@@ -1020,7 +1020,7 @@ fun LauncherScreen(
             val railBleed = if (geometry.expanded) 0.dp else (maxWidth - pagerWidth).coerceAtLeast(0.dp)
             val railBleedPx = with(density) { railBleed.toPx() }
             // Tellerium: the App Library widens into the status rail's room when the pill steps aside there (ModLibrary).
-            val libraryWiden = rememberLibraryWiden(ModLibrary.hidePill && state.verticalStatus && !geometry.horizontalDock &&
+            val libraryWiden = rememberLibraryWiden(ModLibrary.hidePill && !ModLibrary.dockOn && state.verticalStatus && !geometry.horizontalDock &&
                 !homeEdit.active && !drag.active && sheet.isEmpty() && pager.settledPage == visibleHomePages)
             // DUO_PANE_GAP: flat, the left page sits closer to the right one so the two halves read as one Home; partly folded
             // (a vertical book hinge that is active), it springs back to the middle of the left half to clear the crease.
@@ -1201,7 +1201,7 @@ fun LauncherScreen(
                                 // Tellerium: the dock bar fades away over the library, so the library takes its room too; the library
                                 // dock, when on, keeps its own room at the bottom.
                                 .padding(top = FolioSpace.LARGE.dp, bottom = (if (geometry.horizontalDock && !homeEdit.active && !drag.active) controlsSpace + FolioSpace.SMALL.dp else bottomSpace) +
-                                    (if (ModLibrary.dockOn && !homeEdit.active && !drag.active) LIBRARY_DOCK_ROOM else 0.dp))
+                                    (if (ModLibrary.dockOn && geometry.horizontalDock && !homeEdit.active && !drag.active) LIBRARY_DOCK_ROOM else 0.dp))
                                 .padding(libraryEdges(geometry.horizontalDock && !geometry.dockBesideRail && state.verticalStatus, preset.dockWidth, state.leftHanded,
                                     spansWindow = geometry.horizontalDock && !geometry.dockBesideRail)).testTag("library-page"),
                             drag = drag, page = visibleHomePages, onLaunchFrom = onLaunchFrom, onTurnOnWork = { model.turnOnWork(it) }, place = libraryPlace)
@@ -1346,7 +1346,22 @@ fun LauncherScreen(
                 derivedStateOf { libraryDockWanted && nativePager.currentPage + nativePager.currentPageOffsetFraction > libraryPhysical - 1 + .02f }
             }
             val libraryDockRegion = if (geometry.horizontalDock || !state.verticalStatus) contentWidth else pagerWidth + (contentWidth - pagerWidth) * libraryWiden
-            if (libraryDockShown) OwnMethod {
+            // With the Side Bar, the library dock is a column in the rail, exactly where the Home dock sits under the status
+            // pill; with the pill stepped aside, it glides up to the middle of the rail.
+            val libraryDockInRail = !geometry.horizontalDock
+            var libraryDockHeight by remember { mutableFloatStateOf(0f) }
+            val libraryDockTop by animateFloatAsState(
+                if (pillGone || !state.verticalStatus) ((boxHeightDp - libraryDockHeight) / 2f).coerceAtLeast(16f) else dockTopShown,
+                if (dockReduceMotion) snap() else FolioMotion.spring(FolioMotion.Sheet), label = "library dock top")
+            if (libraryDockShown && libraryDockInRail) OwnMethod {
+                LibraryDockBar(visible = { libraryProgress(nativePager.currentPage, nativePager.currentPageOffsetFraction, libraryPhysical) },
+                    categoriesOn = state.libraryCategories, onSearch = { librarySearchFocusRequests.intValue++ },
+                    onToggleView = { model.setLibraryCategories(!state.libraryCategories) },
+                    modifier = Modifier.align(railTop(state.leftHanded)).railEdge(state.leftHanded, 12.dp + caseFitInset).offset(y = libraryDockTop.dp)
+                        .width(preset.dockWidth.dp).onSizeChanged { libraryDockHeight = with(density) { it.height.toDp().value } },
+                    vertical = true, fromLeft = state.leftHanded, glassAlpha = state.statusStyle.railGlass, outline = LocalGlassLook.current.outlineColor)
+            }
+            if (libraryDockShown && !libraryDockInRail) OwnMethod {
                 val regionWidth = libraryDockRegion
                 Box(Modifier.align(if (state.leftHanded) Alignment.BottomEnd else Alignment.BottomStart).width(regionWidth)
                     .padding(bottom = controlsSpace + FolioSpace.SMALL.dp + caseFitInset), contentAlignment = Alignment.BottomCenter) {

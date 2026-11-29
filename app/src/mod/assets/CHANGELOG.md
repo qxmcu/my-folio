@@ -2,6 +2,11 @@
 
 What's new in each Tellerium build. Tellerium is built on Folio by McCal; Folio's own changelog is on its GitHub.
 
+## [0.7.0-beta.6.16] - 2026-11-29
+
+### Fixed
+- **The App Library's dock sits in the Side Bar:** a column under the status pill, right where the Home dock is, sliding in from the edge as you swipe to the library, instead of a bar across the bottom over the folders. With Hide Status Pill in App Library on, it glides up to the middle of the rail.
+
 ## [0.7.0-beta.6.15] - 2026-11-29
 
 ### Added
