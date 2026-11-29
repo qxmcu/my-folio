@@ -7,7 +7,7 @@
 #   FOLIO_KEY_ALIAS         folio-liquid
 #   FOLIO_KEY_PASSWORD      the key password (the same as the keystore's)
 # Always sign with the same keystore, or phones with the mod installed cannot update to the new build.
-name: Release Folio Liquid
+name: Release Tellerium Launcher
 
 on:
   workflow_dispatch:
@@ -49,8 +49,8 @@ jobs:
           base=$(sed -n 's/^val folioVersion = "\(.*\)"$/\1/p' app/build.gradle.kts)
           rev=$(sed -n 's/^val modRevision = \([0-9]*\)$/\1/p' app/build.gradle.kts)
           version="$base.$rev"
-          mkdir dist && cp app/build/outputs/apk/release/app-release.apk "dist/FolioLiquid-$version.apk"
-          (cd dist && sha256sum "FolioLiquid-$version.apk" > SHA256SUMS.txt)
+          mkdir dist && cp app/build/outputs/apk/release/app-release.apk "dist/TelleriumLauncher-$version.apk"
+          (cd dist && sha256sum "TelleriumLauncher-$version.apk" > SHA256SUMS.txt)
           if gh release view "v$version" > /dev/null 2>&1; then gh release upload "v$version" dist/* --clobber; exit 0; fi
-          gh release create "v$version" dist/* --target "$GITHUB_SHA" --title "Folio Liquid $version" \
-            --notes "Folio Liquid $version, built on official Folio $base. SHA-256: $(cut -d' ' -f1 dist/SHA256SUMS.txt)"
+          gh release create "v$version" dist/* --target "$GITHUB_SHA" --title "Tellerium Launcher $version" \
+            --notes "Tellerium Launcher $version, built on official Folio $base. SHA-256: $(cut -d' ' -f1 dist/SHA256SUMS.txt)"

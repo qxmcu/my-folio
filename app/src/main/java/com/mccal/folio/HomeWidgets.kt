@@ -144,23 +144,36 @@ internal fun ClockCard(onClick: () -> Unit) {
     val clockWidgetTapToOpenLabel = stringResource(R.string.clock_widget_tap_to_open)
     val time = currentTime()
     val format = if (android.text.format.DateFormat.is24HourFormat(LocalContext.current)) "HH:mm" else "h:mm"
+    // Tellerium: the city instead of "Local time", a tighter big time, and the next alarm when there is one.
+    val context = LocalContext.current
+    val city = remember { java.time.ZoneId.systemDefault().id.substringAfterLast('/').replace('_', ' ') }
+    val alarm = remember(time.hour, time.minute) { UpNext.nextAlarm(context)?.takeIf { it - System.currentTimeMillis() in 0..(24 * 3_600_000L) } }
     GlassCard(onClick = onClick) {
-        Text(stringResource(R.string.local_time), color = LocalHomeInk.current.secondary, fontSize = FolioType.CAPTION.sp, fontWeight = FontWeight.SemiBold, letterSpacing = .6.sp,
-            modifier = Modifier.semantics { contentDescription = clockWidgetTapToOpenLabel })
-        Text(time.format(DateTimeFormatter.ofPattern(format)), color = LocalHomeInk.current.primary, fontWeight = FontWeight.SemiBold, fontSize = 34.sp, maxLines = 1,
-            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
-        Text(time.format(DateTimeFormatter.ofPattern(if (format == "HH:mm") "EEE" else "a · EEE")), color = LocalHomeInk.current.secondary, fontSize = FolioType.GROUP_LABEL.sp, fontWeight = FontWeight.Medium)
+        Text(city.uppercase(), color = LocalHomeInk.current.secondary, fontSize = FolioType.CAPTION.sp, fontWeight = FontWeight.SemiBold, letterSpacing = .6.sp,
+            maxLines = 1, modifier = Modifier.semantics { contentDescription = clockWidgetTapToOpenLabel })
+        Text(time.format(DateTimeFormatter.ofPattern(format)), color = LocalHomeInk.current.primary, fontWeight = FontWeight.Medium, fontSize = 40.sp, maxLines = 1,
+            letterSpacing = (-1.2).sp, lineHeight = 42.sp, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+        val footer = alarm?.let { "⏰ " + java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(format)) }
+            ?: time.format(DateTimeFormatter.ofPattern(if (format == "HH:mm") "EEE d" else "a · EEE d")) // date pattern // english-only
+        Text(footer, color = LocalHomeInk.current.secondary, fontSize = FolioType.GROUP_LABEL.sp, fontWeight = FontWeight.Medium, maxLines = 1) // english-only
     }
 }
 
 @Composable
 internal fun DateCard(onClick: () -> Unit) {
     val date = currentTime()
+    // Tellerium: the weekday in red like iOS, a bolder number, and what's next on the calendar under it (the month when nothing is).
+    val context = LocalContext.current
+    val next by androidx.compose.runtime.produceState<UpNextEvent?>(null, date.dayOfMonth, date.hour) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { UpNext.events(context, withinMs = 24 * 3_600_000L, limit = 1).firstOrNull() }
+    }
     GlassCard(onClick = onClick) {
-        Text(date.format(DateTimeFormatter.ofPattern("EEEE")).uppercase(), color = LocalHomeInk.current.secondary, fontSize = FolioType.CAPTION.sp,
+        Text(date.format(DateTimeFormatter.ofPattern("EEEE")).uppercase(), color = BadgeRed, fontSize = FolioType.CAPTION.sp,
             fontWeight = FontWeight.Bold, letterSpacing = .6.sp, maxLines = 1)
-        Text(date.dayOfMonth.toString(), color = LocalHomeInk.current.primary, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, lineHeight = 46.sp)
-        Text(date.format(DateTimeFormatter.ofPattern("MMMM")), color = LocalHomeInk.current.secondary, fontSize = FolioType.GROUP_LABEL.sp, fontWeight = FontWeight.Medium)
+        Text(date.dayOfMonth.toString(), color = LocalHomeInk.current.primary, fontWeight = FontWeight.Bold, fontSize = 46.sp, lineHeight = 46.sp, letterSpacing = (-1).sp)
+        val event = next
+        if (event != null) FadingLabel(event.title, LocalHomeInk.current.secondary)
+        else Text(date.format(DateTimeFormatter.ofPattern("MMMM")), color = LocalHomeInk.current.secondary, fontSize = FolioType.GROUP_LABEL.sp, fontWeight = FontWeight.Medium)
     }
 }
 

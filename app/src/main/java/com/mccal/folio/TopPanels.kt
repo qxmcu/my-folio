@@ -114,6 +114,8 @@ internal fun TopPanels(panel: ShadePanel?, progress: () -> Float, status: Device
     focusModes: List<FocusMode> = emptyList(), activeFocus: String? = null, onFocus: (String?) -> Unit = {},
     onSwitchPanel: ((ShadePanel) -> Unit)? = null) {
     val open = panel == ShadePanel.NOTIFICATIONS || panel == ShadePanel.QUICK_SETTINGS
+    // Tellerium: whether this Control Center was opened by a tap on the status pill (it then grows out of the pill).
+    val ccFromPill = androidx.compose.runtime.remember(open) { if (open) ModCcOrigin.recent() else ModCcOrigin.lastFromPill }
     // Each way out notes its reason in the bug-report trail first, so a panel that closes by itself says why.
     val closeBy: (PanelClose) -> Unit = { why -> Diagnostics.panelClosed(panel, why); onClose() }
     OverlayBackHandler(open) { closeBy(PanelClose.BACK) }
@@ -226,6 +228,8 @@ internal fun TopPanels(panel: ShadePanel?, progress: () -> Float, status: Device
             .pointerInput(which) { detectTapGestures(onTap = if (which == ShadePanel.QUICK_SETTINGS) ({ _: androidx.compose.ui.geometry.Offset -> closeBy(PanelClose.TAP_OUTSIDE) }) else null) }
             // A swipe up that starts in Control Center's margins is the same swipe as one under it (it used to count as a tap there and close the panel from any page).
             .then(if (open) pullGesture else Modifier)
+            // Tellerium: Control Center grows out of the status pill when the pill opened it, and goes back into it.
+            .then(if (which == ShadePanel.QUICK_SETTINGS) Modifier.onGloballyPositioned { ModCcOrigin.panel = it.boundsInWindow() } else Modifier)
             .graphicsLayer {
                 val p = progress()
                 val pulled = pull.offset
@@ -241,9 +245,20 @@ internal fun TopPanels(panel: ShadePanel?, progress: () -> Float, status: Device
                         translationX = slideSign * (size.width + 48.dp.toPx()) * (1f - p)
                         translationY = pulled
                     } else {
+                        val pill = ModCcOrigin.pill; val box = ModCcOrigin.panel
+                        if (ccFromPill && pill != null && box != null && box.width > 0f && box.height > 0f) {
+                            // From the pill's size and place to the panel's, on the same spring; it fades in over the first part.
+                            val start = (pill.width / box.width).coerceIn(.18f, .6f)
+                            val sc = start + (1f - start) * p
+                            scaleX = sc; scaleY = sc
+                            transformOrigin = TransformOrigin((pill.center.x - box.left) / box.width, (pill.center.y - box.top) / box.height)
+                            translationY = pulled
+                            alpha = (OverlayBack.unpreviewed(p) * 2.2f).coerceIn(0f, 1f) * PanelPull.fade(pulled, size.height)
+                        } else {
                         translationY = -lift * (1f - p) + pulled
                         scaleX = .92f + .08f * p; scaleY = scaleX
                         transformOrigin = TransformOrigin(1f, 0f)
+                        }
                     }
                 }
             }
@@ -1278,17 +1293,19 @@ private fun ControlCenter(modifier: Modifier, status: DeviceStatus, controlNames
             // Mod: a tap toggles in place through the phone's own Quick Settings tile (ModQuickToggle); a hold, or no service, opens the picker.
             ConnectivityItem(Icons.Rounded.AirplanemodeActive, stringResource(R.string.airplane_mode_2), status.airplane, AccentOrange,
                 onLongClick = { open(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)) }) {
-                if (!ModQuickToggle.toggle(ModQuickToggle.Tile.AIRPLANE) { open(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)) }) open(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
+                if (!modToggle(context, ModShizuku.Radio.AIRPLANE) && !ModQuickToggle.toggle(ModQuickToggle.Tile.AIRPLANE) { open(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)) }) open(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
             },
             ConnectivityItem(Icons.Rounded.SignalCellularAlt, stringResource(R.string.cellular_data), !status.airplane && (status.cellularLevel ?: 0) > 0, AccentGreen, status.carrierName,
                 onLongClick = { open(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) }) {
-                if (!ModQuickToggle.toggle(ModQuickToggle.Tile.MOBILE_DATA) { open(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) }) open(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
+                if (!modToggle(context, ModShizuku.Radio.MOBILE_DATA) && !ModQuickToggle.toggle(ModQuickToggle.Tile.MOBILE_DATA) { open(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) }) open(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
             },
             ConnectivityItem(Icons.Rounded.Wifi, stringResource(R.string.wi_fi), status.wifiConnected && !status.airplane, AccentBlue, status.wifiName,
                 onLongClick = { open(Intent(Settings.Panel.ACTION_WIFI)) }) {
-                if (!ModQuickToggle.toggle(ModQuickToggle.Tile.WIFI) { open(Intent(Settings.Panel.ACTION_WIFI)) }) open(Intent(Settings.Panel.ACTION_WIFI))
+                if (!modToggle(context, ModShizuku.Radio.WIFI) && !ModQuickToggle.toggle(ModQuickToggle.Tile.WIFI) { open(Intent(Settings.Panel.ACTION_WIFI)) }) open(Intent(Settings.Panel.ACTION_WIFI))
             },
-            ConnectivityItem(Icons.Rounded.Bluetooth, stringResource(R.string.bluetooth), controls.bluetoothOn, AccentBlue) {
+            ConnectivityItem(Icons.Rounded.Bluetooth, stringResource(R.string.bluetooth), controls.bluetoothOn, AccentBlue,
+                onLongClick = { open(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }) {
+                if (modToggle(context, ModShizuku.Radio.BLUETOOTH)) return@ConnectivityItem
                 val panel = Intent("android.settings.panel.action.BLUETOOTH")
                 val target = if (panel.resolveActivity(context.packageManager) != null) panel else Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
                 open(target)

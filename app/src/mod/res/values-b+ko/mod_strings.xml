@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shade_service_description">홈 화면 제스처로 시스템 알림창과 빠른 설정창을 엽니다. 해당 기능을 켠 경우에만 다른 앱 위에 Tellerium의 Dock 핸들과 Dynamic Island를 표시합니다. Shizuku 없이 제어 센터에서 Wi-Fi, 모바일 데이터 또는 비행기 모드를 누르면 그 타일을 누르기 위해 시스템 빠른 설정 패널을 한 번 읽으며, 그 외에는 읽지 않습니다. 패널 뒤 흐림 효과용 스크린샷은 메모리에서만 축소되어 사용되고 저장되거나 전송되지 않습니다.</string>
+</resources>

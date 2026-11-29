@@ -246,8 +246,11 @@ class MainActivity : ComponentActivity() {
                     while (true) { kotlinx.coroutines.delay(30_000); Diagnostics.checkpoint(this@MainActivity, visible = true) }
                 }
             }
+            // Tellerium: Control Center opens on a livelier spring with a little overshoot (HyperOS-like) and closes on a firm one.
             val overlayProgress by rememberSettlingProgress(if (overlayOpen) 1f else 0f,
-                MotionSpeed.spring(.86f, androidx.compose.animation.core.Spring.StiffnessMediumLow))
+                if (topPanel.value == ShadePanel.QUICK_SETTINGS) MotionSpeed.spring(.72f, 460f)
+                else if (overlayOpen) MotionSpeed.spring(.86f, androidx.compose.animation.core.Spring.StiffnessMediumLow)
+                else MotionSpeed.spring(.95f, 520f))
             // Something of Folio's own is over Home, or still fading off it; the clock ink sample must not look at that.
             val overlayOpenNow by androidx.compose.runtime.rememberUpdatedState(overlayOpen)
             val homeCovered by androidx.compose.runtime.remember {
@@ -398,22 +401,34 @@ class MainActivity : ComponentActivity() {
                     state.foldSnapshot && !reduceMotion, state.haptics,
                     if (reduceMotion) com.mccal.folio.duet.DuetStyles.reducedMotion(state.duet.resolved()) else state.duet.resolved(), state.duet.plays,
                     reduceMotion = reduceMotion) {
+                // Tellerium: which overlay the shared spring belongs to, so Spotlight's can fade its blur in and move Home with it.
+                val spotlightLast = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                if (spotlightVisible.value) spotlightLast.value = true else if (topPanel.value != null) spotlightLast.value = false
+                val spotlightReduce = reduceMotion
                 // The launcher blurs behind every overlay with the same spring the overlay uses.
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()
                     .modLaunchMotion() // mod: app open and close motion
+                    .modHomeVeil() // Tellerium: blank while the window switcher has Home
                     .graphicsLayer {
                     val p = overlayProgress
+                    // Tellerium: Home recedes a little under Spotlight and comes forward on the same spring as it closes.
+                    if (spotlightLast.value && !spotlightReduce && p > 0f) {
+                        val s = 1f - .05f * p.coerceIn(0f, 1.2f)
+                        scaleX = s; scaleY = s
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, .35f)
+                    }
                     // Fixed radius while any overlay is showing: a constant blur is cached by the RenderThread,
                     // whereas animating the radius re-blurred the whole Home every frame (~14ms of GPU per
                     // frame). The overlay's scrim fades in over it, which hides the switch.
-                    renderEffect = if (p > .02f && backdropBlurPx >= 2f && !LauncherPages.isOpen(this@MainActivity) && SettingsPeek.value == null &&
+                    renderEffect = if (!spotlightLast.value && p > .02f && backdropBlurPx >= 2f && !LauncherPages.isOpen(this@MainActivity) && SettingsPeek.value == null &&
                         (!panelSession || panelSnapshotFailed)) backdropBlur else null
                 }
                     // Home is recorded into a layer of its own so a panel can take its picture; the effect above sits outside it.
                     .then(if (backdropBlurPx >= 2f) androidx.compose.ui.Modifier.drawWithContent {
                         homeLayer.record { this@drawWithContent.drawContent() }
                         // An open folder fades Home's blurred copy in over the sharp one with its own opening (FolderBlur), instead of waiting for the overlay spring.
-                        val folderBlur = if (LauncherPages.isOpen(this@MainActivity) || SettingsPeek.value != null) 0f else FolderBlur.level(this@MainActivity)
+                        val folderBlur = if (LauncherPages.isOpen(this@MainActivity) || SettingsPeek.value != null) 0f
+                            else maxOf(FolderBlur.level(this@MainActivity), if (spotlightLast.value) overlayProgress.coerceIn(0f, 1f) else 0f) // Tellerium: Spotlight's blur fades in
                         if (folderBlur > 0f) drawFolderBlur(homeLayer, folderBlurLayer, backdropBlur, folderBlur) else drawLayer(homeLayer)
                     } else androidx.compose.ui.Modifier)) {
                 LauncherScreen(state, model, widgets, homeRequests.intValue, homeFromFront = homeFromFront.value,
@@ -561,7 +576,20 @@ class MainActivity : ComponentActivity() {
         cancelAppearanceLocation()
         super.onDestroy()
     }
+    // Tellerium: Home blanks itself when something it did not start covers it (the window switcher, the lock screen),
+    // so the switcher's card of Home is empty glass instead of a washed-out, black-edged copy of Home.
+    private var ownStartAt = 0L
+    private fun noteOwnStart() { ownStartAt = android.os.SystemClock.uptimeMillis() }
+    override fun startActivity(intent: Intent?, options: Bundle?) { noteOwnStart(); super.startActivity(intent, options) }
+    @Suppress("DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) { noteOwnStart(); super.startActivityForResult(intent, requestCode, options) }
+    @Suppress("DEPRECATION")
+    override fun startIntentSenderForResult(intent: android.content.IntentSender, requestCode: Int, fillInIntent: Intent?, flagsMask: Int, flagsValues: Int, extraFlags: Int, options: Bundle?) {
+        noteOwnStart(); super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options)
+    }
+
     override fun onPause() {
+        if (android.os.SystemClock.uptimeMillis() - ownStartAt > 1_500 && ModLaunch.phase != ModLaunch.Phase.OPENING) ModHomeVeil.hide()
         super.onPause()
         FolioForeground.pausedAt = android.os.SystemClock.uptimeMillis()
         FolioForeground.visible.value = false
@@ -571,6 +599,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         ModLaunch.onShown() // mod: the app's window shrinks back into its icon
+        ModHomeVeil.show() // Tellerium
         stoppedSinceHome = false
         SoftwareUpdate.afterUpdate(this)
         SoftwareUpdate.startCheckIfDue(this)

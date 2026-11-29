@@ -2862,4 +2862,12 @@
     <string name="help_translate">번역 돕기</string>
     <string name="known_issues">알려진 문제</string>
     <string name="release_notes">릴리스 노트</string>
+    <!-- Tellerium: Software Update's official Folio section -->
+    <string name="mod_official_folio">공식 Folio</string>
+    <string name="mod_folio_by_mccal">McCal의 Folio</string>
+    <string name="mod_built_on">Folio %1$s 기반</string>
+    <string name="mod_folio_is_out">Folio %1$s 출시됨</string>
+    <string name="mod_built_on_latest">최신 Folio %1$s 기반</string>
+    <string name="mod_check_folio_again">Folio 다시 확인</string>
+    <string name="mod_official_note">Tellerium은 Folio를 기반으로 합니다. 새 Folio는 다른 개발자 서명이라 Tellerium 위에 설치할 수 없으며, 위에 표시되는 Tellerium 다음 업데이트에 포함됩니다.</string>
 </resources>

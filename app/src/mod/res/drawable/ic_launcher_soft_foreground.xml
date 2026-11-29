@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tellerium Launcher icon: a glass lens with a frosted glass T, lit from the top left. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- The lens -->
+    <path android:pathData="M54,27a27,27 0,1 1,0 54a27,27 0,1 1,0 -54z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="34" android:startY="27" android:endX="74" android:endY="81">
+                <item android:offset="0" android:color="#38FFFFFF" />
+                <item android:offset="1" android:color="#0DFFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M54,27.6a26.4,26.4 0,1 1,0 52.8a26.4,26.4 0,1 1,0 -52.8z" android:strokeWidth="1.2">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="36" android:startY="28" android:endX="72" android:endY="80">
+                <item android:offset="0" android:color="#CCFFFFFF" />
+                <item android:offset="0.45" android:color="#14FFFFFF" />
+                <item android:offset="1" android:color="#55FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- The T's soft shadow -->
+    <path android:fillColor="#2E000020"
+        android:pathData="M42,40.5H66A5,5 0,0 1,66 50.5H59V69.5A5,5 0,0 1,49 69.5V50.5H42A5,5 0,0 1,42 40.5Z" />
+    <!-- The T in frosted glass -->
+    <path android:pathData="M42,38.5H66A5,5 0,0 1,66 48.5H59V67.5A5,5 0,0 1,49 67.5V48.5H42A5,5 0,0 1,42 38.5Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="38" android:endX="54" android:endY="73">
+                <item android:offset="0" android:color="#FAFFFFFF" />
+                <item android:offset="1" android:color="#A6E6ECFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Specular rim along the top of the bar -->
+    <path android:pathData="M42.5,40.2H65.5" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.1" android:strokeLineCap="round" />
+</vector>

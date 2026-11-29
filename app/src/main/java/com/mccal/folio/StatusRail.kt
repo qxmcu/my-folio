@@ -1,5 +1,8 @@
 package com.mccal.folio
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -287,7 +290,10 @@ fun StatusRail(
         } else fullCheck = false
     }
     BoxWithConstraints(modifier.testTag("status-rail")
-        .then(if (onOpen != null) Modifier.clip(capsule).clickable(interactionSource = press, indication = null, onClickLabel = openLabel, role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen) else Modifier)
+        .then(if (onOpen != null) Modifier.clip(capsule).clickable(interactionSource = press, indication = null, onClickLabel = openLabel, role = androidx.compose.ui.semantics.Role.Button,
+            onClick = { ModCcOrigin.tapped(); onOpen() }) else Modifier)
+        // Tellerium: where the pill is, so Control Center can grow out of it.
+        .then(androidx.compose.ui.Modifier.onGloballyPositioned { ModCcOrigin.pill = it.boundsInWindow() })
         .semantics(mergeDescendants = true) { contentDescription = description }) {
         val availableWidth = (maxWidth - 16.dp).coerceAtLeast(28.dp)
         // The gauge is a glanceable readout (battery number, signal rings, dots inside it), so it follows the rail's width and keeps a floor
@@ -311,8 +317,12 @@ fun StatusRail(
                 .then(if (style.background) Modifier.background(Glass.copy(alpha = style.railGlass), capsule)
                     .border(1.dp, LocalGlassLook.current.outlineColor, capsule) else Modifier)
                 .then(if (pressShade > 0f) Modifier.background(ink.copy(alpha = pressShade), capsule) else Modifier)
+                // Tellerium: the capsule clips to its own shape and holds the status pager; the padding moved onto the status page.
+                .clip(capsule),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                ModStatusPager(ink, timeSize, detailSize) {
                 // Standard (4) and Compact (0) keep their old padding; the slider moves between and past them.
-                .padding(vertical = if (compact) FolioSpace.SMALL.dp else (8f + style.spacing).coerceAtMost(12f).dp),
+                Column(Modifier.fillMaxWidth().padding(vertical = if (compact) FolioSpace.SMALL.dp else (8f + style.spacing).coerceAtMost(12f).dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(style.spacing.dp)) {
                 focus?.let { Icon(it.icon(), stringResource(R.string.focus_on_named, it.name), tint = androidx.compose.ui.graphics.Color(it.color).let { c ->
                     if (LocalHomeInk.current.dark) c else androidx.compose.ui.graphics.lerp(c, androidx.compose.ui.graphics.Color.White, .35f) },
@@ -622,6 +632,8 @@ fun StatusRail(
                             style = TextStyle(fontFeatureSettings = "tnum"),
                             maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
                     }
+                }
+            }
                 }
             }
             if (island != null) { Spacer(Modifier.height(8.dp)); island() }

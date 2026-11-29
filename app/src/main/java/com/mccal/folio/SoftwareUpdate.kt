@@ -133,8 +133,8 @@ internal object SoftwareUpdate {
         val app = context.applicationContext
         // Renewal first, so a member whose next code is already waiting is never told their access is ending.
         scope.launch {
-            runCatching { SupporterRenewal.check(app) }
-            runCatching { SupporterReminder.check(app) }
+            if (!ModBrand.HIDE_SUPPORT) runCatching { SupporterRenewal.check(app) }
+            if (!ModBrand.HIDE_SUPPORT) runCatching { SupporterReminder.check(app) }
         }
         launchExclusive { checkIfDue(app) }
     }
@@ -418,7 +418,7 @@ internal object SoftwareUpdate {
     /** Run by the daily job, off the main thread. */
     internal suspend fun backgroundCheck(context: Context) {
         // The supporter reminder rides on the daily job; it reads local state only and never touches the network.
-        runCatching { SupporterReminder.check(context) }
+        if (!ModBrand.HIDE_SUPPORT) runCatching { SupporterReminder.check(context) }
         if (busy.compareAndSet(false, true)) try { checkIfDue(context) } finally { busy.set(false) }
     }
 

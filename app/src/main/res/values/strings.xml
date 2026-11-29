@@ -2915,4 +2915,12 @@
     <string name="help_translate">Help Translate</string>
     <string name="known_issues">Known Issues</string>
     <string name="release_notes">Release Notes</string>
+    <!-- Tellerium: Software Update's official Folio section -->
+    <string name="mod_official_folio">Official Folio</string>
+    <string name="mod_folio_by_mccal">Folio by McCal</string>
+    <string name="mod_built_on">Built on Folio %1$s</string>
+    <string name="mod_folio_is_out">Folio %1$s is out</string>
+    <string name="mod_built_on_latest">Built on Folio %1$s, the latest</string>
+    <string name="mod_check_folio_again">Check Folio Again</string>
+    <string name="mod_official_note">Tellerium is built on Folio. A new Folio release can\'t install over Tellerium (it is signed by its own author); Tellerium picks it up in its next update, which appears above.</string>
 </resources>

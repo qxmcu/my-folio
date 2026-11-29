@@ -2840,4 +2840,12 @@
     <string name="help_translate">帮助翻译</string>
     <string name="known_issues">已知问题</string>
     <string name="release_notes">发布说明</string>
+    <!-- Tellerium: Software Update's official Folio section -->
+    <string name="mod_official_folio">官方 Folio</string>
+    <string name="mod_folio_by_mccal">McCal 的 Folio</string>
+    <string name="mod_built_on">基于 Folio %1$s</string>
+    <string name="mod_folio_is_out">Folio %1$s 已发布</string>
+    <string name="mod_built_on_latest">基于最新的 Folio %1$s</string>
+    <string name="mod_check_folio_again">再次检查 Folio</string>
+    <string name="mod_official_note">Tellerium 基于 Folio。新版 Folio 由其作者签名，无法覆盖安装 Tellerium；它会包含在 Tellerium 的下一次更新中（显示在上方）。</string>
 </resources>

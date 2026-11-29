@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shade_service_description">通过主屏幕手势打开系统通知栏和快捷设置。仅在你开启相关功能时，才会在其他应用上方显示 Tellerium 的程序坞把手和灵动岛。未使用 Shizuku 时，在控制中心点按 Wi-Fi、移动数据或飞行模式，会读取一次系统快捷设置面板以点按该开关，不读取其他内容。面板背后的模糊效果所用截图仅在内存中缩小使用，不会保存或发送。</string>
+</resources>

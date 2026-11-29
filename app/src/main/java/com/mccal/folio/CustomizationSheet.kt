@@ -935,8 +935,9 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                     // Moved here from the top of Settings (the supporter's idea): what Folio may use, and how to support it.
                     SheetGroup {
                         TweakRow(Icons.Rounded.PanTool, FolioColors.Value.Blue, stringResource(R.string.privacy_permissions), "customization-permissions") { onPage(CustomizationPage.PERMISSIONS) }
-                        MenuDivider()
-                        TweakRow(Icons.Rounded.LocalCafe, 0xFFFF5E5B, stringResource(R.string.support_folio), "customization-support-folio") { onPage(CustomizationPage.SUPPORT) }
+                        // Mod: Tellerium has no donation or supporter pages (the original author is credited in Credits and the README).
+                        if (!ModBrand.HIDE_SUPPORT) { MenuDivider()
+                        TweakRow(Icons.Rounded.LocalCafe, 0xFFFF5E5B, stringResource(R.string.support_folio), "customization-support-folio") { onPage(CustomizationPage.SUPPORT) } }
                     }
                 }
                 CustomizationPage.SUPPORT -> {
@@ -1790,6 +1791,8 @@ internal val SettingsEntries: List<Triple<Int, Int?, CustomizationPage>> = Setti
 internal fun availableSettingsEntries(context: android.content.Context): List<Triple<Int, Int?, CustomizationPage>> {
     // Widget Size is gone from Settings while widgets fill exactly two rows (WIDGETS_FILL_ROWS), so it isn't offered as a result.
     return SettingsEntries.filter { it.first != R.string.widget_size || !FeatureGate.WIDGETS_FILL_ROWS.isOpen(context) }
+            // Tellerium: no support or supporter pages to find.
+            .filter { !ModBrand.HIDE_SUPPORT || it.third !in ModBrand.supportPages }
             // Storage is held back for supporters and Folio Dev (FeatureGate.STORAGE), so search doesn't offer it to anyone else.
             .filter { it.third != CustomizationPage.STORAGE || FeatureGate.STORAGE.isOpen(context) }
             // Adjust island is held back for supporters and Folio Dev (FeatureGate.ISLAND_ADJUST), so search doesn't offer it to anyone else.
@@ -2329,6 +2332,8 @@ private fun riskLabel(risk: OperationRisk) = when (risk) {
 
 @Composable private fun CreditsPage() {
     val credits = listOf(
+        // Mod: Tellerium is Folio with a liquid-glass layer on top; the launcher itself is McCal's.
+        "Folio" to "McCal (github.com/McCal-Codes/folio) · MIT · the launcher Tellerium is built on", // english-only
         stringResource(R.string.duolauncher) to "jakesgoodapps (github.com/jakesgoodapps/DuoLauncher) · MIT · Folio’s starting codebase: iPhone Duo-style Home layouts for both screens, widgets, folders, work profile, wallpapers and Discover",
         "iphone-duo" to "chuspeeism · MIT · fold blur and darkening model",
         "Duo Fold Live" to stringResource(R.string.credit_duo_fold_live), // english-only
@@ -3641,7 +3646,7 @@ internal fun layoutSnapshotsShown(layoutHistory: Boolean, layoutDamaged: Boolean
         }
     }
     // Where this phone stands on betas, with the way to the Supporter page, where every fix for it lives.
-    if (supported && Supporter.available(context)) {
+    if (!ModBrand.HIDE_SUPPORT && supported && Supporter.available(context)) {
         val access = remember(status, betaNote) { betaAccessNow(context) }
         SheetGroup {
             TweakRow(Icons.Rounded.Redeem, FolioColors.Value.Purple, stringResource(R.string.supporter), "update-open-supporter", stringResource(access.short)) { onSupporter() }
@@ -3683,7 +3688,7 @@ internal fun layoutSnapshotsShown(layoutHistory: Boolean, layoutDamaged: Boolean
         // Betas come through the supporter worker. Without a code Folio only sees public releases, and "up to date" would
         // read as if no beta existed (#239).
         // A code that ran out leaves the same silence as no code, so say it ran out and how to renew.
-        if (!SoftwareUpdate.betaSourceReady(context)) {
+        if (!ModBrand.HIDE_SUPPORT && !SoftwareUpdate.betaSourceReady(context)) {
             val standing = remember { Supporter.state(context) }
             if (standing is SupporterState.Expired) SupporterExpiredNote(standing, onBetaPage = true)
             else CardNote(stringResource(R.string.betas_are_for_supporters))
@@ -3693,6 +3698,7 @@ internal fun layoutSnapshotsShown(layoutHistory: Boolean, layoutDamaged: Boolean
     }
     OlderVersions(onBackup)
     CardNote(stringResource(R.string.every_update_is_checked_against_its_publ), Modifier.padding(horizontal = FolioSpace.LARGE.dp))
+    ModOfficialFolioSection() // Tellerium: what official Folio has released, apart from Tellerium's own updates
 }
 
 /** Software Update › Older versions: going back is a rollback build under a higher versionCode, after an offer to back up. */

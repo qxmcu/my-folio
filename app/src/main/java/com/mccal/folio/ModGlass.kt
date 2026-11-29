@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxWidth
 import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
@@ -313,3 +314,28 @@ internal fun ccOnInk(look: CcLook, accent: Color, otherwise: Color): Color = whe
     accent.red + accent.green + accent.blue > 2.4f -> Color.Black.copy(alpha = .86f)
     else -> accent
 }
+
+/**
+ * Tellerium: an app name under an icon that never ends in "..." against the edge. It is a touch smaller (11sp), centred
+ * when it fits, and when it doesn't it starts at the left and fades out over its last few dp instead. The offscreen
+ * layer the fade needs exists only for a name that is actually too long.
+ */
+@Composable
+internal fun FadingLabel(text: String, color: Color, modifier: Modifier = Modifier) {
+    val overflowState = androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableStateOf(false) }
+    val overflows = overflowState.value
+    androidx.compose.material3.Text(text, color = color, fontSize = 11.sp, letterSpacing = (-.1).sp, maxLines = 1, softWrap = false,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
+        textAlign = if (overflows) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.Center,
+        onTextLayout = { overflowState.value = it.hasVisualOverflow },
+        modifier = modifier.fillMaxWidth().then(if (!overflows) Modifier else Modifier
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithCache {
+                val fade = 12.dp.toPx().coerceAtMost(size.width / 3f)
+                val brush = Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = size.width - fade, endX = size.width)
+                onDrawWithContent { drawContent(); drawRect(brush, blendMode = androidx.compose.ui.graphics.BlendMode.DstOut) }
+            }))
+}
+
+private val Int.sp get() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp)
+private val Double.sp get() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp)

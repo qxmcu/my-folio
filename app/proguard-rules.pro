@@ -24,3 +24,6 @@
 -keepclassmembers,allowobfuscation,allowshrinking class com.mccal.folio.LauncherModelKt {
     com.mccal.folio.LauncherState withSolidGlass(com.mccal.folio.LauncherState);
 }
+
+# Tellerium: Shizuku's process call is reached by reflection (ModShizuku.shell).
+-keep class rikka.shizuku.Shizuku { *; }

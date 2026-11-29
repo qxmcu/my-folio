@@ -135,7 +135,7 @@ internal fun Modifier.modLaunchMotion(): Modifier {
             }
             ModLaunch.Phase.CLOSING -> {
                 if (p.value < .5f) p.snapTo(1f)
-                p.animateTo(0f, FolioMotion.spring(1f to 320f))
+                p.animateTo(0f, FolioMotion.spring(.65f to 420f)) // a landing with a little give, like HyperOS
                 ModLaunch.settled()
             }
             ModLaunch.Phase.IDLE -> if (p.value != 0f) p.snapTo(0f)
@@ -172,9 +172,40 @@ internal fun Modifier.modLaunchMotion(): Modifier {
     }.graphicsLayer {
         val v = p.value
         if (v != 0f) {
-            val s = 1f - .05f * v.coerceIn(0f, 1f)
+            // Home sinks toward the icon that opened (and lands back out of it), not the middle of the screen.
+            val s = 1f - .06f * v
             scaleX = s; scaleY = s
-            transformOrigin = TransformOrigin.Center
+            val o = ModLaunch.origin
+            transformOrigin = if (o == Rect.Zero || size.width <= 0f) TransformOrigin.Center
+                else TransformOrigin((o.center.x / size.width).coerceIn(0f, 1f), (o.center.y / size.height).coerceIn(0f, 1f))
         }
     }
+}
+
+/** Tellerium: Home's content blanks while something Home did not start covers it (MainActivity.onPause), and fades back. */
+internal object ModHomeVeil {
+    var hidden by mutableStateOf(false)
+        private set
+    fun hide() { hidden = true }
+    fun show() { hidden = false }
+}
+
+@Composable
+internal fun Modifier.modHomeVeil(): Modifier {
+    val alpha = androidx.compose.animation.core.animateFloatAsState(if (ModHomeVeil.hidden) 0f else 1f,
+        // Gone in the same frame; back with a short fade.
+        if (ModHomeVeil.hidden) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(180), label = "home veil")
+    return graphicsLayer { this.alpha = alpha.value }
+}
+
+/** Tellerium: the status pill and Control Center's places, so Control Center can open out of the pill and close into it. */
+internal object ModCcOrigin {
+    var pill: androidx.compose.ui.geometry.Rect? = null
+    var panel: androidx.compose.ui.geometry.Rect? = null
+    private var tappedAt = 0L
+    /** Whether the panel now opening came from the pill; kept for its close. */
+    var lastFromPill = false
+        private set
+    fun tapped() { tappedAt = android.os.SystemClock.uptimeMillis() }
+    fun recent(): Boolean = (android.os.SystemClock.uptimeMillis() - tappedAt < 800).also { lastFromPill = it }
 }

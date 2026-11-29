@@ -1,4 +1,4 @@
-# Folio Liquid (my-folio)
+# Tellerium Launcher (my-folio)
 
 A small mod of [Folio](https://github.com/McCal-Codes/folio) that keeps the official app intact and adds liquid-glass
 polish on top. The release build is called **Folio Liquid** (`com.mccal.folio.liquid`), so it installs beside the
