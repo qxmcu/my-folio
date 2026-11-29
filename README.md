@@ -1,34 +1,64 @@
-# Tellerium Launcher
+<p align="center">
+  <img src="docs/tellerium/logo.png" width="128" alt="Tellerium logo">
+</p>
 
-A liquid-glass Android home screen. Glass icons and panels that react to your touch, apps that grow out of their icon
-when they open, a Control Center that toggles things in place, and a scrollable status pill beside the dock.
+<h1 align="center">Tellerium Launcher</h1>
+
+<p align="center">
+  A liquid-glass home screen for Android.<br>
+  <a href="https://github.com/qxmcu/my-folio/releases/latest"><img src="https://img.shields.io/github/v/release/qxmcu/my-folio?label=download" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Android-12%2B-3DDC84" alt="Android 12+">
+</p>
+
+Tellerium is my take on [Folio](https://github.com/McCal-Codes/folio), an iOS-style launcher for Android. Folio does the
+heavy lifting (home pages, widgets, App Library, Control Center, Dynamic Island, StandBy). Tellerium adds a layer of
+glass and motion on top and fixes the things that bugged me.
+
+## What's different
+
+- **Glass icons** for every app, even ones without a monochrome icon, with a proper rim light instead of a flat outline.
+- **Things react to touch.** Icons, widgets, folders and Control Center tiles squish under your finger and spring back.
+- **Apps open from their icon.** A glass window grows out of the icon you tapped, Home sinks back, and it lands again
+  when you come back.
+- **Status pill you can swipe.** Up/down on the pill next to the dock flips between time & battery, what's playing,
+  and your next event.
+- **Control Center that actually toggles.** Wi-Fi, mobile data, airplane mode and Bluetooth switch in place
+  (see Shizuku below). Hold a tile for networks and SIMs. It opens out of the status pill with a spring.
+- **Smaller fixes:** search icons no longer swap around, App Library folders open properly, pages slide under the dock
+  instead of being cut off, sheets reach the top of the screen, long app names fade instead of "…".
 
 ## Install
 
-Download the latest APK from [Releases](https://github.com/qxmcu/my-folio/releases), check it against
-`SHA256SUMS.txt`, install it and choose **Tellerium** as your Home app. Later updates come from
-**Settings › General › Software Update** and install over the top, so your layout stays as it is.
+1. Grab the APK from [Releases](https://github.com/qxmcu/my-folio/releases/latest). You can check it against
+   `SHA256SUMS.txt` from the same release.
+2. Install it and pick **Tellerium** as your Home app.
+3. Coming from Folio? Export a layout backup there and import it in Tellerium. It installs next to Folio, not over it.
 
-Tellerium installs beside the official Folio app rather than replacing it. To bring your setup over, export a layout
-backup in Folio and import it in Tellerium.
+Updates come through **Settings › General › Software Update** and install over the top, so your layout stays.
+The same page also tells you when a new official Folio is out.
 
-## What it adds
+## Shizuku (optional)
 
-- Liquid-glass icons with a real glyph for every app, glossy Control Center tiles and a Liquid glass look
-- Soft, springy touch on icons, widgets, folders, the App Library and Control Center
-- Apps open from the exact icon you tapped, and Home settles back when you return
-- A status pill you swipe through: time and battery, Now Playing, your next event
-- Wi-Fi, mobile data, airplane mode and Bluetooth toggled in place (with Shizuku, or the accessibility fallback)
-- Separate update checks for Tellerium builds and for new official Folio releases
+Android doesn't let normal apps flip Wi-Fi, mobile data or airplane mode. If you have
+[Shizuku](https://shizuku.rikka.app/) running, Tellerium uses it to do that directly. The first tap asks for permission.
+Without Shizuku it falls back to pressing the system Quick Settings tile through the accessibility service, and if
+that's off too, it opens Android's own panel.
+
+## Building it yourself
+
+```sh
+./gradlew :app:assembleRelease
+```
+
+Needs JDK 17 and the Android SDK (platform 37). Sign it with your own key by setting the four `FOLIO_RELEASE_*`
+variables described in `app/build.gradle.kts`. The mod's own code is in the `Mod*.kt` files; everything else is Folio.
+[MOD.md](MOD.md) explains how upstream updates get merged in.
 
 ## Credits
 
-Tellerium is built on [**Folio**](https://github.com/McCal-Codes/folio) by **McCal** (MIT License), which does all of the
-heavy lifting: the launcher itself, widgets, the App Library, Control Center, Dynamic Island, StandBy and much more.
-If you like Tellerium, go and star Folio. Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md);
-Shizuku integration uses [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) (Apache-2.0).
-
-Staying current with Folio: [MOD.md](MOD.md).
+Built on [Folio](https://github.com/McCal-Codes/folio) by McCal (MIT). Go star it.
+Shizuku support uses [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) (Apache-2.0).
+Other third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 
