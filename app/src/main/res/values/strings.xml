@@ -2935,7 +2935,7 @@
     <string name="mod_shell_step_wireless">Turn on Wireless debugging</string>
     <string name="mod_shell_step_wireless_text">In Developer options, turn on Wireless debugging. You need to be on Wi-Fi.</string>
     <string name="mod_shell_step_pair">Pair Tellerium</string>
-    <string name="mod_shell_step_pair_text">Tap Start, then in Wireless debugging tap \"Pair device with pairing code\" and type the 6-digit code into Tellerium\'s notification, or into the box below.</string>
+    <string name="mod_shell_step_pair_text">Tap Start. Wireless debugging opens beside this screen (or switch to it from recents). Tap \"Pair device with pairing code\", then, with the code still showing, type it into Tellerium\'s notification (pull down) or the box below. Leave the code popup open until it says paired.</string>
     <string name="mod_shell_step_start">Start the helper</string>
     <string name="mod_shell_step_start_text">Tellerium starts its helper and switches Wireless debugging off again.</string>
     <string name="mod_shell_open">Open</string>
@@ -2954,4 +2954,7 @@
     <string name="mod_shell_start_failed">Couldn\'t start. Make sure Wireless debugging is on and you are on Wi-Fi, then tap Start.</string>
     <string name="mod_shell_ready">Quick Toggles are ready.</string>
     <string name="mod_shell_waiting_for_code">Waiting for the pairing code…</string>
+    <string name="mod_shell_port_hint">Port (the number after the colon)</string>
+    <string name="mod_shell_pairing">Pairing…</string>
+    <string name="mod_shell_need_port">Tellerium couldn\'t find the pairing port. Type the port from the pairing popup too (the number after the colon).</string>
 </resources>

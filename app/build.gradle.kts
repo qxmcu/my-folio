@@ -301,7 +301,7 @@ if (providers.gradleProperty("composeReports").isPresent) {
 // release as newer again). Bump modRevision for each mod release on the same upstream version (only reset it when the upstream version code changes).
 // Never lower modRevision while folioVersion keeps the same version code (betas share one): the version code below must
 // only ever rise, or a phone with the mod installed cannot update in place.
-val modRevision = 6
+val modRevision = 7
 android {
     defaultConfig { versionName = "$folioVersion.$modRevision" }
     buildTypes.getByName("release") {

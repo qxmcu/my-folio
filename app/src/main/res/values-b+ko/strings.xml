@@ -2901,4 +2901,7 @@
     <string name="mod_shell_start_failed">시작하지 못했습니다. 무선 디버깅이 켜져 있고 Wi-Fi에 연결되어 있는지 확인한 뒤 시작을 누르세요.</string>
     <string name="mod_shell_ready">빠른 토글이 준비되었습니다.</string>
     <string name="mod_shell_waiting_for_code">페어링 코드를 기다리는 중…</string>
+    <string name="mod_shell_port_hint">포트 (콜론 뒤의 숫자)</string>
+    <string name="mod_shell_pairing">페어링하는 중…</string>
+    <string name="mod_shell_need_port">페어링 포트를 찾지 못했습니다. 페어링 팝업의 포트(콜론 뒤의 숫자)도 입력하세요.</string>
 </resources>

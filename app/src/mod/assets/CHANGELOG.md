@@ -2,6 +2,12 @@
 
 What's new in each Tellerium build. Tellerium is built on Folio by McCal; Folio's own changelog is on its GitHub.
 
+## [0.7.0-beta.6.7] - 2026-11-29
+
+### Fixed
+- **Quick Toggles setup has its own screen:** it stays put while you get the code, opens Wireless debugging side by side where your phone allows it, asks for notifications so the code box shows up, and takes the port too if Tellerium can't find it.
+- **Search pull-down is smooth again:** back to the cached blur, with Home just easing back a little.
+
 ## [0.7.0-beta.6.6] - 2026-11-29
 
 ### Added

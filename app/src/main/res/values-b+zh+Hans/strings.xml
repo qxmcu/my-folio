@@ -2879,4 +2879,7 @@
     <string name="mod_shell_start_failed">无法启动。请确认无线调试已开启并已连接 Wi-Fi，然后点按“开始”。</string>
     <string name="mod_shell_ready">快捷开关已就绪。</string>
     <string name="mod_shell_waiting_for_code">正在等待配对码…</string>
+    <string name="mod_shell_port_hint">端口（冒号后面的数字）</string>
+    <string name="mod_shell_pairing">正在配对…</string>
+    <string name="mod_shell_need_port">找不到配对端口。请同时输入配对弹窗中的端口（冒号后面的数字）。</string>
 </resources>

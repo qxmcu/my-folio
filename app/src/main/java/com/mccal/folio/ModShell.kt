@@ -52,6 +52,9 @@ internal object ModShell {
     private val readyState = MutableStateFlow(false)
     val ready: StateFlow<Boolean> = readyState
     @Volatile private var pairingPort = 0
+    @Volatile private var pairingHost: String? = null
+    /** The port Android is pairing on, once Tellerium has found it (the setup screen can then hide its port box). */
+    val foundPort = MutableStateFlow(0)
     private var discovery: NsdManager.DiscoveryListener? = null
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -73,9 +76,11 @@ internal object ModShell {
 
     fun openAboutPhone(context: Context) = start(context, Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
 
-    fun openWirelessDebugging(context: Context) = start(context, Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+    fun openWirelessDebugging(context: Context, sideBySide: Boolean = false) = start(context, Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
         // Most phones scroll to (and highlight) Wireless debugging with this; others just open Developer options.
-        .putExtra(":settings:fragment_args_key", "toggle_adb_wireless"))
+        .putExtra(":settings:fragment_args_key", "toggle_adb_wireless")
+        // Beside the setup screen in split screen where the phone allows it, so the code and the box are both in view.
+        .apply { if (sideBySide) addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK) })
 
     private fun start(context: Context, intent: Intent) {
         runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -103,6 +108,9 @@ internal object ModShell {
                         override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {}
                         override fun onServiceResolved(info: NsdServiceInfo) {
                             pairingPort = info.port
+                            @Suppress("DEPRECATION")
+                            pairingHost = info.host?.hostAddress
+                            foundPort.value = info.port
                             postCodeNotification(app)
                         }
                     })
@@ -127,8 +135,10 @@ internal object ModShell {
         val reply = PendingIntent.getBroadcast(context, 1, Intent(context, ModPairReceiver::class.java).setAction(ACTION_CODE),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
         val action = android.app.Notification.Action.Builder(null, context.getString(R.string.mod_shell_enter_code), reply).addRemoteInput(input).build()
+        val open = PendingIntent.getActivity(context, 2, Intent(context, ModShellSetupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         nm.notify(NOTIFY_ID, android.app.Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome).setContentIntent(open)
             .setContentTitle(context.getString(R.string.mod_shell_pair_title))
             .setContentText(context.getString(R.string.mod_shell_pair_text))
             .setStyle(android.app.Notification.BigTextStyle().bigText(context.getString(R.string.mod_shell_pair_text)))
@@ -142,21 +152,25 @@ internal object ModShell {
             .setTimeoutAfter(8_000).build())
     }
 
-    /** Pairs with the code the person typed, then connects and starts the helper. Off the main thread. */
-    fun pairWith(context: Context, code: String) {
+    /**
+     * Pairs with the code the person typed (and the port, if Tellerium could not find it itself), then connects and starts
+     * the helper. Off the main thread. Tries the phone's own loopback first, then the address Android advertised.
+     */
+    fun pairWith(context: Context, code: String, port: Int? = null) {
         val app = context.applicationContext
+        message.value = app.getString(R.string.mod_shell_pairing)
         Thread {
-            val ok = runCatching {
-                val port = pairingPort.takeIf { it > 0 } ?: error("no pairing port")
-                ModAdb.get(app).pair("127.0.0.1", port, code.trim())
-            }.getOrDefault(false)
+            val p = port?.takeIf { it > 0 } ?: pairingPort
+            val ok = p > 0 && listOfNotNull("127.0.0.1", pairingHost).distinct().any { host ->
+                runCatching { ModAdb.get(app).pair(host, p, code.trim()) }.getOrDefault(false)
+            }
             if (ok) {
                 prefs(app).edit().putBoolean("paired", true).apply()
                 stopDiscovery(app)
                 notifyDone(app, app.getString(R.string.mod_shell_paired))
                 startHelper(app)
             } else {
-                message.value = app.getString(R.string.mod_shell_pair_failed)
+                message.value = app.getString(if (p <= 0) R.string.mod_shell_need_port else R.string.mod_shell_pair_failed)
                 postCodeNotification(app)
             }
         }.start()

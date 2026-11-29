@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,16 +46,36 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * Tellerium: the guided setup for Quick Toggles (ModShell). Each step checks itself every second and ticks off on its
- * own as you do it in Android's Settings, so you can go back and forth without pressing anything here.
+ * Tellerium: the guided setup for Quick Toggles (ModShell), as a screen of its own. It stays in recents while you are in
+ * Android's Settings, opens Wireless debugging beside itself in split screen where the phone allows, and each step checks
+ * itself every second and ticks off by itself.
  */
+class ModShellSetupActivity : androidx.activity.ComponentActivity() {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+                Box(Modifier.fillMaxSize().background(FolioColors.SecondaryBackground)
+                    .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing)) {
+                    ModShellSetupContent(onDone = { finish() })
+                }
+            }
+        }
+    }
+}
+
 @Composable
-internal fun ModShellSetupDialog(onDismiss: () -> Unit) {
+internal fun ModShellSetupContent(onDone: () -> Unit) {
     val context = LocalContext.current
     var step by remember { mutableStateOf(ModShell.step(context)) }
     val message by ModShell.message.collectAsStateWithLifecycle()
     val ready by ModShell.ready.collectAsStateWithLifecycle()
+    val foundPort by ModShell.foundPort.collectAsStateWithLifecycle()
     var code by remember { mutableStateOf("") }
+    var port by remember { mutableStateOf("") }
+    val askNotifications = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) {
         var n = 0
         while (true) {
@@ -59,31 +84,41 @@ internal fun ModShellSetupDialog(onDismiss: () -> Unit) {
             delay(1_000)
         }
     }
-    FolioDialog(onDismissRequest = onDismiss) {
-        Column(Modifier.clip(RoundedCornerShape(FolioRadius.PANEL.dp)).background(FolioColors.SecondaryBackground)
-            .verticalScroll(rememberScrollState()).padding(FolioSpace.LARGE.dp), verticalArrangement = Arrangement.spacedBy(FolioSpace.MEDIUM.dp)) {
-            Text(stringResource(R.string.mod_shell_title), color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.mod_shell_intro), color = Color.White.copy(alpha = .7f), style = MaterialTheme.typography.bodyMedium)
-            val order = ModShell.Step.entries
-            fun done(s: ModShell.Step) = order.indexOf(step) > order.indexOf(s)
-            SetupStep(1, stringResource(R.string.mod_shell_step_dev), stringResource(R.string.mod_shell_step_dev_text), done(ModShell.Step.DEV_OPTIONS),
-                step == ModShell.Step.DEV_OPTIONS, stringResource(R.string.mod_shell_open)) { ModShell.openAboutPhone(context) }
-            SetupStep(2, stringResource(R.string.mod_shell_step_wireless), stringResource(R.string.mod_shell_step_wireless_text), done(ModShell.Step.WIRELESS_DEBUGGING),
-                step == ModShell.Step.WIRELESS_DEBUGGING, stringResource(R.string.mod_shell_open)) { ModShell.openWirelessDebugging(context) }
-            SetupStep(3, stringResource(R.string.mod_shell_step_pair), stringResource(R.string.mod_shell_step_pair_text), done(ModShell.Step.PAIR),
-                step == ModShell.Step.PAIR, stringResource(R.string.mod_shell_start)) { ModShell.startPairing(context); ModShell.openWirelessDebugging(context) }
-            if (step == ModShell.Step.PAIR) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpace.SMALL.dp)) {
-                OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) }, Modifier.weight(1f), singleLine = true,
-                    placeholder = { Text(stringResource(R.string.mod_shell_code_hint)) },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
-                FolioButton(stringResource(R.string.mod_shell_pair), { ModShell.pairWith(context, code) }, enabled = code.length == 6)
-            }
-            SetupStep(4, stringResource(R.string.mod_shell_step_start), stringResource(R.string.mod_shell_step_start_text), ready,
-                step == ModShell.Step.START, stringResource(R.string.mod_shell_start)) { Thread { ModShell.startHelper(context) }.start() }
-            message?.let { Text(it, color = Color.White.copy(alpha = .75f), style = MaterialTheme.typography.bodySmall) }
-            if (ready) Text(stringResource(R.string.mod_shell_ready_text), color = FolioColors.Green, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            FolioButton(stringResource(R.string.mod_shell_done), onDismiss, Modifier.fillMaxWidth(), style = FolioButtonStyle.TONAL)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(FolioSpace.LARGE.dp),
+        verticalArrangement = Arrangement.spacedBy(FolioSpace.MEDIUM.dp)) {
+        Text(stringResource(R.string.mod_shell_title), color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.mod_shell_intro), color = Color.White.copy(alpha = .7f), style = MaterialTheme.typography.bodyMedium)
+        val order = ModShell.Step.entries
+        fun done(s: ModShell.Step) = order.indexOf(step) > order.indexOf(s)
+        SetupStep(1, stringResource(R.string.mod_shell_step_dev), stringResource(R.string.mod_shell_step_dev_text), done(ModShell.Step.DEV_OPTIONS),
+            step == ModShell.Step.DEV_OPTIONS, stringResource(R.string.mod_shell_open)) { ModShell.openAboutPhone(context) }
+        SetupStep(2, stringResource(R.string.mod_shell_step_wireless), stringResource(R.string.mod_shell_step_wireless_text), done(ModShell.Step.WIRELESS_DEBUGGING),
+            step == ModShell.Step.WIRELESS_DEBUGGING, stringResource(R.string.mod_shell_open)) { ModShell.openWirelessDebugging(context, sideBySide = true) }
+        SetupStep(3, stringResource(R.string.mod_shell_step_pair), stringResource(R.string.mod_shell_step_pair_text), done(ModShell.Step.PAIR),
+            step == ModShell.Step.PAIR, stringResource(R.string.mod_shell_start)) {
+            if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            ModShell.startPairing(context)
+            ModShell.openWirelessDebugging(context, sideBySide = true)
         }
+        if (step == ModShell.Step.PAIR) Column(verticalArrangement = Arrangement.spacedBy(FolioSpace.SMALL.dp)) {
+            OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) }, Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text(stringResource(R.string.mod_shell_code_hint)) },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
+            // Only needed when Tellerium could not find the pairing port by itself: it is the number after the colon
+            // under "IP address & Port" in the same pairing popup.
+            if (foundPort <= 0) OutlinedTextField(port, { port = it.filter(Char::isDigit).take(5) }, Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text(stringResource(R.string.mod_shell_port_hint)) },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number))
+            FolioButton(stringResource(R.string.mod_shell_pair), { ModShell.pairWith(context, code, port.toIntOrNull()) }, Modifier.fillMaxWidth(),
+                enabled = code.length == 6 && (foundPort > 0 || port.length >= 4))
+        }
+        SetupStep(4, stringResource(R.string.mod_shell_step_start), stringResource(R.string.mod_shell_step_start_text), ready,
+            step == ModShell.Step.START, stringResource(R.string.mod_shell_start)) { Thread { ModShell.startHelper(context) }.start() }
+        message?.let { Text(it, color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.bodyMedium) }
+        if (ready) Text(stringResource(R.string.mod_shell_ready_text), color = FolioColors.Green, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        FolioButton(stringResource(R.string.mod_shell_done), onDone, Modifier.fillMaxWidth(), style = FolioButtonStyle.TONAL)
     }
 }
 

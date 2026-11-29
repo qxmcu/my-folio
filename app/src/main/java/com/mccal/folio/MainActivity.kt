@@ -413,22 +413,22 @@ class MainActivity : ComponentActivity() {
                     val p = overlayProgress
                     // Tellerium: Home recedes a little under Spotlight and comes forward on the same spring as it closes.
                     if (spotlightLast.value && !spotlightReduce && p > 0f) {
-                        val s = 1f - .05f * p.coerceIn(0f, 1.2f)
+                        // Scaling the layer is free: the blur above is cached and only moved, never re-made per frame.
+                        val s = 1f - .035f * p.coerceIn(0f, 1f)
                         scaleX = s; scaleY = s
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, .35f)
                     }
                     // Fixed radius while any overlay is showing: a constant blur is cached by the RenderThread,
                     // whereas animating the radius re-blurred the whole Home every frame (~14ms of GPU per
                     // frame). The overlay's scrim fades in over it, which hides the switch.
-                    renderEffect = if (!spotlightLast.value && p > .02f && backdropBlurPx >= 2f && !LauncherPages.isOpen(this@MainActivity) && SettingsPeek.value == null &&
+                    renderEffect = if (p > .02f && backdropBlurPx >= 2f && !LauncherPages.isOpen(this@MainActivity) && SettingsPeek.value == null &&
                         (!panelSession || panelSnapshotFailed)) backdropBlur else null
                 }
                     // Home is recorded into a layer of its own so a panel can take its picture; the effect above sits outside it.
                     .then(if (backdropBlurPx >= 2f) androidx.compose.ui.Modifier.drawWithContent {
                         homeLayer.record { this@drawWithContent.drawContent() }
                         // An open folder fades Home's blurred copy in over the sharp one with its own opening (FolderBlur), instead of waiting for the overlay spring.
-                        val folderBlur = if (LauncherPages.isOpen(this@MainActivity) || SettingsPeek.value != null) 0f
-                            else maxOf(FolderBlur.level(this@MainActivity), if (spotlightLast.value) overlayProgress.coerceIn(0f, 1f) else 0f) // Tellerium: Spotlight's blur fades in
+                        val folderBlur = if (LauncherPages.isOpen(this@MainActivity) || SettingsPeek.value != null) 0f else FolderBlur.level(this@MainActivity)
                         if (folderBlur > 0f) drawFolderBlur(homeLayer, folderBlurLayer, backdropBlur, folderBlur) else drawLayer(homeLayer)
                     } else androidx.compose.ui.Modifier)) {
                 LauncherScreen(state, model, widgets, homeRequests.intValue, homeFromFront = homeFromFront.value,

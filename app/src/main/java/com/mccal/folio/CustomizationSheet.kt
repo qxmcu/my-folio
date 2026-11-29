@@ -907,13 +907,15 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                         CardNote(stringResource(R.string.mod_dynamic_island_note))
                     }
                     // Tellerium: Quick Toggles, set up once with the guide.
-                    var quickToggles by remember { mutableStateOf(false) }
                     val togglesReady by ModShell.ready.collectAsStateWithLifecycle()
                     SheetGroup {
                         TweakRow(Icons.Rounded.ToggleOn, FolioColors.Value.Green, stringResource(R.string.mod_shell_title), "tellerium-quick-toggles",
-                            stringResource(if (togglesReady) R.string.mod_shell_row_ready else R.string.mod_shell_row_off)) { quickToggles = true }
+                            stringResource(if (togglesReady) R.string.mod_shell_row_ready else R.string.mod_shell_row_off)) {
+                            // Its own screen, so it stays put while you fetch the code from Android's Settings.
+                            generalContext.startActivity(android.content.Intent(generalContext, ModShellSetupActivity::class.java)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
                     }
-                    if (quickToggles) ModShellSetupDialog { quickToggles = false }
                     SheetGroup {
                         val updateStatus by SoftwareUpdate.status.collectAsStateWithLifecycle()
                         TweakRow(Icons.Rounded.SystemUpdate, FolioColors.Value.Gray, stringResource(R.string.software_update), "customization-software-update",
