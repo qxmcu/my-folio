@@ -2908,4 +2908,5 @@
     <string name="mod_shell_details">세부정보</string>
     <string name="mod_shell_copy_details">세부정보 복사</string>
     <string name="mod_shell_start_over">처음부터 다시</string>
+    <string name="mod_shell_toggle_failed">빠른 토글로 전환하지 못했습니다. 설정 › 일반 › 빠른 토글에서 시작을 누르세요.</string>
 </resources>

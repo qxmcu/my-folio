@@ -15,6 +15,8 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.provider.Settings
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
@@ -199,8 +201,11 @@ internal object ModShell {
             note("connected") // english-only
             if (!canWriteSecure(app)) note("grant: " + shellOut(adb, "pm grant ${app.packageName} android.permission.WRITE_SECURE_SETTINGS 2>&1; echo done")) // english-only
             val p = prefs(app)
-            val port = p.getInt("port", 0).takeIf { it > 0 } ?: (20_000 + java.security.SecureRandom().nextInt(30_000)).also { p.edit().putInt("port", it).apply() }
-            val token = p.getString("token", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").also { p.edit().putString("token", it).apply() }
+            // A fresh port and secret on every start: an older helper still holding the last port can't get in the way.
+            runCatching { send(app, "stop") }
+            val port = 20_000 + java.security.SecureRandom().nextInt(30_000)
+            val token = java.util.UUID.randomUUID().toString().replace("-", "")
+            p.edit().putInt("port", port).putString("token", token).apply()
             val apk = app.applicationInfo.sourceDir
             val main = ModShellServer::class.java.name
             val logFile = "/data/local/tmp/tellerium_helper.log"
@@ -330,26 +335,35 @@ internal object ModShell {
         }
     }.getOrDefault(false)
 
-    fun ping(context: Context) = send(context, "ping").also { readyState.value = it }
+    fun ping(context: Context) = send(context, ModShellServer.HELLO).also { readyState.value = it }
 
-    /** Control Center's toggle through the helper; false when it isn't running, so the caller falls back. */
+    /**
+     * Control Center's toggle through the helper. Once Quick Toggles is set up it always takes the tap: if the helper is
+     * not running (a restart, an update) it is started again first. False only when Quick Toggles was never set up.
+     */
     fun toggle(context: Context, radio: ModShizuku.Radio, onDone: (Boolean) -> Unit = {}): Boolean {
-        if (!readyState.value) return false
+        if (!paired(context)) return false
         val app = context.applicationContext
-        fun g(key: String) = Settings.Global.getInt(app.contentResolver, key, 0)
         val command = when (radio) {
-            ModShizuku.Radio.WIFI -> if ((app.getSystemService(android.net.wifi.WifiManager::class.java)?.isWifiEnabled) == true) "wifi off" else "wifi on"
-            ModShizuku.Radio.MOBILE_DATA -> if (g("mobile_data") == 1) "data off" else "data on"
-            ModShizuku.Radio.AIRPLANE -> if (g(Settings.Global.AIRPLANE_MODE_ON) == 1) "airplane off" else "airplane on"
-            ModShizuku.Radio.BLUETOOTH -> if (g("bluetooth_on") != 0) "bt off" else "bt on"
+            ModShizuku.Radio.WIFI -> "wifi toggle"
+            ModShizuku.Radio.MOBILE_DATA -> "data toggle"
+            ModShizuku.Radio.AIRPLANE -> "airplane toggle"
+            ModShizuku.Radio.BLUETOOTH -> "bt toggle"
         }
         Thread {
-            val ok = send(app, command)
-            if (!ok) readyState.value = false
-            android.os.Handler(android.os.Looper.getMainLooper()).post { onDone(ok) }
+            var ok = send(app, command)
+            if (!ok && startHelper(app)) ok = send(app, command)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                if (!ok) android.widget.Toast.makeText(app, R.string.mod_shell_toggle_failed, android.widget.Toast.LENGTH_LONG).show()
+                ModRadioState.refreshSoon(app)
+                onDone(ok)
+            }
         }.start()
         return true
     }
+
+    /** Quick Toggles was set up on this phone (the helper may still need starting). */
+    fun setUp(context: Context) = paired(context)
 
     // ---- After a restart --------------------------------------------------------------------------------------------
 
@@ -433,6 +447,8 @@ class ModShellJob : JobService() {
  * line that starts with the secret Tellerium gave it, and only runs the commands below.
  */
 object ModShellServer {
+    /** Bumped when the helper learns new commands, so Tellerium replaces a helper an older version left running. */
+    const val HELLO = "hello-3"
     @JvmStatic fun main(args: Array<String>) {
         val port = args[0].toInt(); val token = args[1]; val pkg = args.getOrElse(2) { "" }
         val server = java.net.ServerSocket(port, 8, java.net.InetAddress.getByName("127.0.0.1"))
@@ -455,6 +471,12 @@ object ModShellServer {
     private fun run(command: String, pkg: String): Boolean {
         val script = when (command) {
             "ping" -> return true
+            HELLO -> return true
+            // The helper reads the current state itself (an app may not read these settings on Android 12+) and flips it.
+            "wifi toggle" -> "if [ \"\$(settings get global wifi_on)\" = \"0\" ]; then cmd wifi set-wifi-enabled enabled || svc wifi enable; else cmd wifi set-wifi-enabled disabled || svc wifi disable; fi" // english-only
+            "data toggle" -> "if [ \"\$(settings get global mobile_data)\" = \"1\" ]; then svc data disable; else svc data enable; fi" // english-only
+            "airplane toggle" -> "if [ \"\$(settings get global airplane_mode_on)\" = \"1\" ]; then cmd connectivity airplane-mode disable; else cmd connectivity airplane-mode enable; fi" // english-only
+            "bt toggle" -> "if [ \"\$(settings get global bluetooth_on)\" = \"0\" ]; then cmd bluetooth_manager enable || svc bluetooth enable; else cmd bluetooth_manager disable || svc bluetooth disable; fi" // english-only
             "stop" -> { Thread { Thread.sleep(200); kotlin.system.exitProcess(0) }.start(); return true }
             "wifi on" -> "cmd wifi set-wifi-enabled enabled || svc wifi enable" // english-only
             "wifi off" -> "cmd wifi set-wifi-enabled disabled || svc wifi disable" // english-only
@@ -468,5 +490,27 @@ object ModShellServer {
             else -> return false
         }
         return runCatching { Runtime.getRuntime().exec(arrayOf("sh", "-c", script)).waitFor() == 0 }.getOrDefault(false)
+    }
+}
+
+/**
+ * Tellerium: what Control Center's Wi-Fi and mobile data tiles show. Wi-Fi is on when it is switched on (not only when
+ * joined), mobile data when data is switched on (not only when there is signal), read through public APIs and refreshed
+ * when Control Center opens and just after a tap, so a toggle shows at once.
+ */
+internal object ModRadioState {
+    var wifiOn by androidx.compose.runtime.mutableStateOf<Boolean?>(null)
+        private set
+    var dataOn by androidx.compose.runtime.mutableStateOf<Boolean?>(null)
+        private set
+
+    fun refresh(context: Context) {
+        wifiOn = runCatching { context.getSystemService(android.net.wifi.WifiManager::class.java)?.isWifiEnabled }.getOrNull()
+        dataOn = runCatching { context.getSystemService(android.telephony.TelephonyManager::class.java)?.isDataEnabled }.getOrNull()
+    }
+
+    fun refreshSoon(context: Context) {
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        for (delay in longArrayOf(0, 400, 1_200, 3_000)) main.postDelayed({ refresh(context) }, delay)
     }
 }

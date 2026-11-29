@@ -1289,17 +1289,19 @@ private fun ControlCenter(modifier: Modifier, status: DeviceStatus, controlNames
         }
 
         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+        // Tellerium: the real switched-on state for Wi-Fi and mobile data, read as Control Center opens and after a tap.
+        LaunchedEffect(Unit) { ModRadioState.refresh(context) }
         val connectivity = listOf(
             // Mod: a tap toggles in place through the phone's own Quick Settings tile (ModQuickToggle); a hold, or no service, opens the picker.
             ConnectivityItem(Icons.Rounded.AirplanemodeActive, stringResource(R.string.airplane_mode_2), status.airplane, AccentOrange,
                 onLongClick = { open(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)) }) {
                 if (!modToggle(context, ModShizuku.Radio.AIRPLANE) && !ModQuickToggle.toggle(ModQuickToggle.Tile.AIRPLANE) { open(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)) }) open(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
             },
-            ConnectivityItem(Icons.Rounded.SignalCellularAlt, stringResource(R.string.cellular_data), !status.airplane && (status.cellularLevel ?: 0) > 0, AccentGreen, status.carrierName,
+            ConnectivityItem(Icons.Rounded.SignalCellularAlt, stringResource(R.string.cellular_data), !status.airplane && (ModRadioState.dataOn ?: ((status.cellularLevel ?: 0) > 0)), AccentGreen, status.carrierName,
                 onLongClick = { open(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) }) {
                 if (!modToggle(context, ModShizuku.Radio.MOBILE_DATA) && !ModQuickToggle.toggle(ModQuickToggle.Tile.MOBILE_DATA) { open(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) }) open(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
             },
-            ConnectivityItem(Icons.Rounded.Wifi, stringResource(R.string.wi_fi), status.wifiConnected && !status.airplane, AccentBlue, status.wifiName,
+            ConnectivityItem(Icons.Rounded.Wifi, stringResource(R.string.wi_fi), ModRadioState.wifiOn ?: (status.wifiConnected && !status.airplane), AccentBlue, status.wifiName,
                 onLongClick = { open(Intent(Settings.Panel.ACTION_WIFI)) }) {
                 if (!modToggle(context, ModShizuku.Radio.WIFI) && !ModQuickToggle.toggle(ModQuickToggle.Tile.WIFI) { open(Intent(Settings.Panel.ACTION_WIFI)) }) open(Intent(Settings.Panel.ACTION_WIFI))
             },

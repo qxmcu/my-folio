@@ -2,6 +2,12 @@
 
 What's new in each Tellerium build. Tellerium is built on Folio by McCal; Folio's own changelog is on its GitHub.
 
+## [0.7.0-beta.6.10] - 2026-11-29
+
+### Fixed
+- **Control Center toggles actually toggle:** the helper checks what's on and flips it (Android doesn't let apps read those settings anymore), and if the helper isn't running a tap starts it again by itself.
+- **Wi-Fi and mobile data tiles show the real state:** on means switched on, and they update right after you tap.
+
 ## [0.7.0-beta.6.9] - 2026-11-29
 
 ### Fixed
