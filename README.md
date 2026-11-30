@@ -6,7 +6,7 @@
 
 <p align="center">
   A liquid-glass home screen for Android.<br>
-  <a href="https://github.com/qxmcu/my-folio/releases/latest"><img src="https://img.shields.io/github/v/release/qxmcu/my-folio?label=download" alt="Latest release"></a>
+  <a href="https://github.com/qxmcu/tellerium/releases/latest"><img src="https://img.shields.io/github/v/release/qxmcu/tellerium?label=download" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Android-12%2B-3DDC84" alt="Android 12+">
 </p>
 
@@ -47,7 +47,7 @@ glass and motion on top and fixes the things that bugged me.
 
 ## Install
 
-1. Grab the APK from [Releases](https://github.com/qxmcu/my-folio/releases/latest). You can check it against
+1. Grab the APK from [Releases](https://github.com/qxmcu/tellerium/releases/latest). You can check it against
    `SHA256SUMS.txt` from the same release.
 2. Install it and pick **Tellerium** as your Home app.
 3. Coming from Folio? Export a layout backup there and import it in Tellerium. It installs next to Folio, not over it.
