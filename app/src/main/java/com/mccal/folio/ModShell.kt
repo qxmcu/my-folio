@@ -535,7 +535,9 @@ internal object ModRadioState {
 
     fun refresh(context: Context) {
         wifiOn = runCatching { context.getSystemService(android.net.wifi.WifiManager::class.java)?.isWifiEnabled }.getOrNull()
-        dataOn = runCatching { context.getSystemService(android.telephony.TelephonyManager::class.java)?.isDataEnabled }.getOrNull()
+        // ACCESS_NETWORK_STATE is a normal permission (always granted); the explicit check is what lint asks for.
+        dataOn = if (context.checkSelfPermission(android.Manifest.permission.ACCESS_NETWORK_STATE) != android.content.pm.PackageManager.PERMISSION_GRANTED) null
+            else runCatching { context.getSystemService(android.telephony.TelephonyManager::class.java)?.isDataEnabled }.getOrNull()
     }
 
     fun refreshSoon(context: Context) {
