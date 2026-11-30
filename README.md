@@ -14,6 +14,14 @@ Tellerium is my take on [Folio](https://github.com/McCal-Codes/folio), an iOS-st
 heavy lifting (home pages, widgets, App Library, Control Center, Dynamic Island, StandBy). Tellerium adds a layer of
 glass and motion on top and fixes the things that bugged me.
 
+<p align="center">
+  <img src="docs/tellerium/screenshots/home.jpg" width="160" alt="Home screen with glass icons, widgets and the side bar">
+  <img src="docs/tellerium/screenshots/now-playing.jpg" width="160" alt="Status pill showing the music player">
+  <img src="docs/tellerium/screenshots/control-center.jpg" width="160" alt="Control Center">
+  <img src="docs/tellerium/screenshots/app-library.jpg" width="160" alt="App Library with its dock">
+  <img src="docs/tellerium/screenshots/today.jpg" width="160" alt="Today view">
+</p>
+
 ## What's different
 
 - **Glass icons** for every app, even ones without a monochrome icon, with a proper rim light instead of a flat outline.
