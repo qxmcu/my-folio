@@ -21,11 +21,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.animateColorAsState
@@ -770,8 +766,9 @@ private class RingMotion(val breath: State<Float>?, val drift: State<Float>?)
 private fun rememberRingMotion(charging: Boolean, level: Int?, still: Boolean): RingMotion {
     val breath = if (!charging && (level ?: 100) < 10 && !still) rememberLowRateLoop(1_600, fps = 10, reverse = true)
         .let { t -> remember(t) { androidx.compose.runtime.derivedStateOf { .5f + .5f * androidx.compose.animation.core.FastOutSlowInEasing.transform(t.value) } } } else null // Tellerium: low battery, so a low-rate breath
-    val drift = if (charging && !still) rememberInfiniteTransition(label = "charge drift")
-        .animateFloat(0f, 1f, infiniteRepeatable(tween(5_000, easing = LinearEasing)), label = "drift") else null // english-only
+    // Tellerium: battery. A low-rate loop (ModBattery) like the breath: one turn every five seconds reads the same at 30 frames a
+    // second, and the infinite transition held the window at the screen's full rate for as long as the phone was on the cable.
+    val drift = if (charging && !still) rememberLowRateLoop(5_000, fps = 30) else null
     return RingMotion(breath, drift)
 }
 

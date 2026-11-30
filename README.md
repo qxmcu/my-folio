@@ -39,7 +39,8 @@ glass and motion on top and fixes the things that bugged me.
 - **Style codes.** Settings › General › Backup › Style Code turns your whole look (and, if you like, where your apps
   sit) into one line you can share. Paste someone's code to get their setup; Undo puts yours back.
 - **Easy on the battery.** Little looping animations step a dozen times a second instead of at 120 Hz, nothing polls
-  while the screen is off, and Battery Saver turns the extra motion off.
+  while the screen is off, notifications are read once per change (not six times), and Battery Saver turns the extra
+  motion off.
 - **iOS-style motion.** Apps open out of their icon over about half a second, Settings pages push and pop, the dock
   steps aside for the App Library, and dragging icons and widgets stays smooth.
 - **Smaller fixes:** search icons no longer swap around, App Library folders open properly, pages slide under the dock

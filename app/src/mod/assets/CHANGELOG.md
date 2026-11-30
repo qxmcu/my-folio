@@ -2,6 +2,11 @@
 
 What's new in each Tellerium build. Tellerium is built on Folio by McCal; Folio's own changelog is on its GitHub.
 
+## [0.7.0-beta.6.17] - 2026-11-30
+
+### Changed
+- **Easier on the battery in everyday use:** the island and Music widget now read your notifications once per change instead of six times, so apps that update their notification every second (downloads, navigation, music) no longer keep Tellerium busy in the background. During a call the island stops redrawing on every update, the charging ring's drift and StandBy's sweeping second hand step 30 times a second instead of at the screen's full rate, and Home checks for a fold less often while it sits still. Every animation is still there.
+
 ## [0.7.0-beta.6.16] - 2026-11-29
 
 ### Fixed

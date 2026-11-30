@@ -490,8 +490,11 @@ internal val STANDBY_CLOCK_STYLES = listOf(
     StandByClockLook.MINIMAL to R.string.standby2_clock_minimal,
 )
 
+/** Tellerium: battery. The sweep steps about 30 times a second instead of on every vsync. */
+private const val SWEEP_FRAME_MS = 33L
+
 /**
- * 120Hz continuous sweeping second hand angle for analog clocks during daytime.
+ * Continuous sweeping second hand angle for analog clocks during daytime, stepped about 30 times a second.
  * Automatically halts when night mode or reduce motion is active to eliminate GPU wakeups.
  */
 @Composable
@@ -504,6 +507,9 @@ internal fun rememberContinuousSecondAngle(night: Boolean): Float {
             withFrameMillis {
                 timeMillis = System.currentTimeMillis()
             }
+            // Tellerium: battery. A sweeping hand moves 0.2 degrees a frame at 30 a second, which reads as smooth; every vsync
+            // held a 120 Hz panel at 120 Hz for as long as StandBy showed the clock.
+            delay(SWEEP_FRAME_MS)
         }
     }
     val sec = (timeMillis / 1000) % 60

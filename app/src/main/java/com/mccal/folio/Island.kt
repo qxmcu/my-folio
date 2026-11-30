@@ -302,11 +302,15 @@ class IslandListenerService : NotificationListenerService() {
         // whatever else is going on, so the media is read on its own as well.
         val media = runCatching { currentMedia(controllers) }.getOrNull()
         mediaMutable.value = media
-        val ongoing = runCatching { currentOngoing() }.getOrNull()
-        timerMutable.value = (ongoing as? IslandActivity.Timer) ?: runCatching { currentTimer() }.getOrNull()
-        mutable.value = ongoing ?: media ?: runCatching { currentProgress() }.getOrNull()
-        notificationsMutable.value = runCatching { currentNotifications() }.getOrDefault(emptyList())
-        runCatching { rememberMessageChannels() }
+        // Tellerium: battery. One read of the shade per pass. Each `activeNotifications` is a binder call that copies every
+        // notification with its extras and pictures, and a pass used to make six of them, on every post, update, removal and
+        // playback change (a download or a navigation app updating each second made that six copies a second).
+        val active = runCatching { activeNotifications }.getOrNull().orEmpty().toList()
+        val ongoing = runCatching { currentOngoing(active) }.getOrNull()
+        timerMutable.value = (ongoing as? IslandActivity.Timer) ?: runCatching { currentTimer(active) }.getOrNull()
+        mutable.value = ongoing ?: media ?: runCatching { currentProgress(active) }.getOrNull()
+        notificationsMutable.value = runCatching { currentNotifications(active) }.getOrDefault(emptyList())
+        runCatching { rememberMessageChannels(active) }
     }
 
     private data class PopUpSettings(val avoidDouble: Boolean, val alerts: Boolean, val alertAppsOff: Set<String>)
@@ -321,10 +325,10 @@ class IslandListenerService : NotificationListenerService() {
      * Which apps' channels Folio has seen, and whether Android pops each up on its own: for the "turn off Android
      * pop-ups" helper and the Other Notifications app list in Settings.
      */
-    private fun rememberMessageChannels() {
+    private fun rememberMessageChannels(active: List<StatusBarNotification>) {
         val ranking = Ranking()
         val map = currentRanking ?: return
-        val seen = activeNotifications.orEmpty().filter { it.packageName != packageName }
+        val seen = active.filter { it.packageName != packageName }
             .mapNotNull { sbn ->
                 val message = Messaging.isMessage(sbn.notification)
                 if (!message && !isAlert(sbn)) return@mapNotNull null
@@ -336,8 +340,7 @@ class IslandListenerService : NotificationListenerService() {
         messageChannelsMutable.value = messageChannelsMutable.value + seen.associateBy { "${it.packageName}|${it.channelId}" }
     }
 
-    private fun currentNotifications(): List<NotificationItem> {
-        val active = activeNotifications.orEmpty()
+    private fun currentNotifications(active: List<StatusBarNotification>): List<NotificationItem> {
         // A group summary is not listed, but a count it carries stands for the whole group's badge.
         val summaryCounts = active.filter { it.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0 && it.notification.number > 0 }
             .associate { it.groupKey to it.notification.number }
@@ -391,20 +394,22 @@ class IslandListenerService : NotificationListenerService() {
     }
 
     /** Calls, navigation and timers outrank media, as on iPhone. */
-    private fun currentOngoing(): IslandActivity? {
-        val ongoing = runCatching { activeNotifications }.getOrNull().orEmpty()
+    private fun currentOngoing(active: List<StatusBarNotification>): IslandActivity? {
+        val ongoing = active
             .filter { it.isOngoing && it.packageName != packageName }.sortedByDescending { it.postTime }
         fun title(sbn: StatusBarNotification) = sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         // Calls first (ringing ones may not be marked ongoing), like iPhone.
-        (runCatching { activeNotifications }.getOrNull().orEmpty().filter { it.packageName != packageName && CallControls.isCall(it.notification) }
+        (active.filter { it.packageName != packageName && CallControls.isCall(it.notification) }
             .sortedWith(compareByDescending<StatusBarNotification> { CallControls.isIncoming(it.notification) }.thenByDescending { it.postTime })
             .firstOrNull())?.let { sbn ->
             val n = sbn.notification
             val incoming = CallControls.isIncoming(n)
             val since = n.`when`.takeIf { !incoming && (n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) || it > 0) }
             val person = runCatching { androidx.core.os.BundleCompat.getParcelable(n.extras, Notification.EXTRA_CALL_PERSON, android.app.Person::class.java) }.getOrNull()
-            val avatar = runCatching { person?.icon?.loadDrawable(this)?.toBitmap(96, 96) }.getOrNull()
-                ?: runCatching { n.getLargeIcon()?.loadDrawable(this)?.toBitmap(96, 96) }.getOrNull()
+            // Tellerium: battery. Kept per call, so each pass during a call reuses one picture: a fresh bitmap every pass made the
+            // call look new each time, and the island over every app recomposed (and resized its window) on each notification update.
+            val avatar = avatarCache.get(sbn.key) ?: (runCatching { person?.icon?.loadDrawable(this)?.toBitmap(96, 96) }.getOrNull()
+                ?: runCatching { n.getLargeIcon()?.loadDrawable(this)?.toBitmap(96, 96) }.getOrNull())?.also { avatarCache.put(sbn.key, it) }
             return IslandActivity.Call(sbn.packageName, person?.name?.toString() ?: title(sbn) ?: getString(R.string.island_call), appIcon(sbn.packageName), since, sbn.key,
                 incoming = incoming, avatar = avatar,
                 canAnswer = CallControls.intent(n, CallControls.Kind.ANSWER) != null,
@@ -426,8 +431,8 @@ class IslandListenerService : NotificationListenerService() {
         return null
     }
 
-    private fun currentTimer(): IslandActivity.Timer? {
-        val sbn = runCatching { activeNotifications }.getOrNull().orEmpty()
+    private fun currentTimer(active: List<StatusBarNotification>): IslandActivity.Timer? {
+        val sbn = active
             .filter { it.isOngoing && it.packageName != packageName && it.notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && !CallControls.isCall(it.notification) }
             .maxByOrNull { it.postTime } ?: return null
         val n = sbn.notification
@@ -491,8 +496,8 @@ class IslandListenerService : NotificationListenerService() {
         return scaled
     }
 
-    private fun currentProgress(): IslandActivity.Progress? {
-        val sbn = runCatching { activeNotifications }.getOrNull().orEmpty()
+    private fun currentProgress(active: List<StatusBarNotification>): IslandActivity.Progress? {
+        val sbn = active
             .filter { it.isOngoing && it.packageName != packageName && hasProgress(it.notification) }
             .maxByOrNull { it.postTime } ?: return null
         val extras = sbn.notification.extras
@@ -608,6 +613,7 @@ class IslandListenerService : NotificationListenerService() {
         private const val PUBLISH_COALESCE_MS = 120L
         private val iconCache = android.util.LruCache<String, Bitmap>(64)
         private val artCache = android.util.LruCache<String, Bitmap>(8)
+        private val avatarCache = android.util.LruCache<String, Bitmap>(4)
         /** When each app's playback was first seen paused, so a forgotten session doesn't sit in the island forever. */
         private val pausedSince = mutableMapOf<String, Long>()
         /** How long a paused track stays in the island: long enough to come back to, short enough not to be clutter. */

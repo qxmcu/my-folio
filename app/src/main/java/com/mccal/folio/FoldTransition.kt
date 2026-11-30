@@ -788,7 +788,7 @@ private const val REOPEN_FOLLOW_MS = 4_000L
 private const val MIN_FOLD_DROP_DEG = 20f
 private const val CLOSED_STALL_MS = 1_800L
 private const val LIT_TIMEOUT_MS = 1_200L
-private const val IDLE_WAIT_MS = 500L
+private const val IDLE_WAIT_MS = 2_000L // Tellerium: battery. Only a backstop (the hinge and display switches wake the loop), so Home idles 4x less
 /** The longest step one frame may move the effect: 1.5 frames at 60 Hz, three at 120 Hz. */
 internal const val FRAME_STEP_MAX_MS = 25f
 /** Past this a gap is a pause, not a hitch (see [stallToAbsorb]). */
